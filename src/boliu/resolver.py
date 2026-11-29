@@ -64,6 +64,12 @@ def parse(url: str, cookies_path: Path | None) -> dict:
 
 def _qualities(info: dict) -> list[dict]:
     is_bili = "bilibili" in (info.get("extractor_key") or "").lower()
+    duration = float(info.get("duration") or 0)
+    # 最大音轨码率（kbps），用于估算"视频+音频"总下载体积
+    audio_tbr = 0.0
+    for f in info.get("formats") or []:
+        if f.get("vcodec") in (None, "none"):
+            audio_tbr = max(audio_tbr, float(f.get("tbr") or f.get("abr") or 0))
     best: dict[tuple, dict] = {}
     for f in info.get("formats") or []:
         if f.get("vcodec") in (None, "none"):
@@ -73,6 +79,15 @@ def _qualities(info: dict) -> list[dict]:
         codec = _codec_label(f.get("vcodec") or "")
         size = int(f.get("filesize") or f.get("filesize_approx") or 0)
         tbr = float(f.get("tbr") or 0)
+        # 预估下载体积：视频流（精确或按码率折算）+ 音轨（按码率折算）
+        v_size = size
+        if not v_size and duration and tbr:
+            v_size = int(tbr * 1000 / 8 * duration)
+        est = 0
+        if duration:
+            est = v_size + int(audio_tbr * 1000 / 8 * duration)
+        elif v_size:
+            est = v_size
         if is_bili:
             note = (f.get("format_note") or "").strip()
             label = note or (f"{height}p" if height else str(f.get("format_id") or "?"))
@@ -102,6 +117,7 @@ def _qualities(info: dict) -> list[dict]:
             "height": height,
             "fps": fps,
             "size": size,
+            "est_size": est or None,
             "tbr": tbr,
         }
         prev = best.get(key)

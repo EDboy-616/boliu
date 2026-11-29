@@ -72,6 +72,33 @@ class QualitiesTest(unittest.TestCase):
         qs = _qualities(info)
         self.assertEqual(qs[0]["selector"], "80+bestaudio/80")
 
+    def test_est_size_video_plus_audio(self):
+        info = {
+            "extractor_key": "Youtube",
+            "duration": 100,
+            "formats": [
+                fmt("140", 0, vcodec="none", tbr=128),  # 音轨，只参与估算
+                fmt("137", 1080, vcodec="avc1.640028", tbr=4000),  # 无精确 filesize
+            ],
+        }
+        qs = _qualities(info)
+        self.assertEqual(len(qs), 1)
+        # (4000 + 128) kbps × 100s ÷ 8 = 51,600,000 bytes
+        self.assertEqual(qs[0]["est_size"], 51600000)
+
+    def test_est_size_prefers_exact_filesize(self):
+        info = {
+            "extractor_key": "BiliBili",
+            "duration": 200,
+            "formats": [
+                fmt("30280", 0, vcodec="none", tbr=320),
+                fmt("30080", 1080, note="1080P 高清", tbr=2000, size=100000000),
+            ],
+        }
+        qs = _qualities(info)
+        # 视频 100MB 精确 + 音轨 320kbps×200s÷8 = 8MB
+        self.assertEqual(qs[0]["est_size"], 108000000)
+
     def test_codec_label(self):
         self.assertEqual(_codec_label("avc1.640028"), "H.264")
         self.assertEqual(_codec_label("vp09.00.50.08"), "VP9")

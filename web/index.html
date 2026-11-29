@@ -106,8 +106,34 @@ a { cursor: pointer; }
 .qrow .qname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
 .qrow .qname small { font-size: 11px; color: var(--ink3); margin-left: 10px; font-weight: 400; letter-spacing: 1px; }
 .qrow .qname .errmsg { display: block; color: var(--red); font-size: 12px; font-weight: 400; white-space: normal; margin-top: 2px; }
-.qrow .qtrack { width: 170px; height: 4px; background: var(--line-faint); position: relative; flex-shrink: 0; }
+.qrow .qtrack { width: 170px; height: 6px; background: var(--line-faint); position: relative; flex-shrink: 0; }
 .qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); transition: width .4s; }
+/* 粒子流：在已填充区域内流动的光粒（ChatGPT 深度思考风格） */
+.qflow { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; }
+.qflow b {
+  position: absolute; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 5px 1px rgba(227, 6, 19, .85); opacity: .9;
+  animation: qflow 1.8s linear infinite;
+}
+.qflow b:nth-child(1) { animation-duration: 1.15s; }
+.qflow b:nth-child(2) { animation-duration: 1.45s; animation-delay: -.5s; width: 3px; height: 3px; }
+.qflow b:nth-child(3) { animation-duration: 1.9s; animation-delay: -1s; width: 5px; height: 5px; margin-top: -2.5px; }
+.qflow b:nth-child(4) { animation-duration: 1.25s; animation-delay: -.9s; opacity: .7; }
+.qflow b:nth-child(5) { animation-duration: 2.2s; animation-delay: -1.6s; width: 3px; height: 3px; opacity: .6; }
+.qflow b:nth-child(6) { animation-duration: 1.6s; animation-delay: -.2s; }
+@keyframes qflow {
+  0% { left: -8px; opacity: 0; }
+  12% { opacity: .95; }
+  85% { opacity: .95; }
+  100% { left: 100%; opacity: 0; }
+}
+/* 不定进度阶段（合并/校准）：脉冲呼吸 */
+.qrow.indet .qtrack i { animation: qpulse 1.2s ease-in-out infinite; }
+@keyframes qpulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) {
+  .qflow { display: none; }
+  .qrow.indet .qtrack i { animation: none; }
+}
 .qrow .qnum { font-size: clamp(16px, 2.4vw, 21px); font-weight: 800; min-width: 88px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .qrow .qnum small { font-size: 11px; color: var(--ink3); display: block; letter-spacing: 1px; font-weight: 400; }
 .qrow.done .qname { color: var(--ink2); }
@@ -487,19 +513,23 @@ function renderParse() {
     return;
   }
   const isBili = parsed.extractor.includes("bili");
+  const showSize = (q) => {
+    const n = q.est_size || q.size;
+    return n ? fmtSize(n) : "";
+  };
   parsed.qualities.forEach((q, i) => {
     const el = document.createElement("span");
     el.className = "qual" + (i === 0 ? " sel" : "");
     const locked = isBili && !parsed.logged_in && q.height > 480;
-    const tag = locked ? "<small>需登录</small>" : (q.size ? `<small>${fmtSize(q.size)}</small>` : "");
+    const tag = locked ? "<small>需登录</small>" : (showSize(q) ? `<small>${showSize(q)}</small>` : "");
     el.innerHTML = `${esc(q.label)}${tag}`;
     el.onclick = () => {
       box.querySelectorAll(".qual").forEach(x => x.classList.remove("sel"));
       el.classList.add("sel");
       selQual = q;
-      $("dl-size").textContent = q.size ? fmtSize(q.size) : "";
+      $("dl-size").textContent = showSize(q) ? "预计 " + showSize(q) : "";
     };
-    if (i === 0) { selQual = q; $("dl-size").textContent = q.size ? fmtSize(q.size) : ""; }
+    if (i === 0) { selQual = q; $("dl-size").textContent = showSize(q) ? "预计 " + showSize(q) : ""; }
     box.appendChild(el);
   });
   $("dl-hint").textContent = isBili && !parsed.logged_in
@@ -557,14 +587,19 @@ function renderQueue(tasks) {
   box.innerHTML = "";
   running.forEach(t => {
     const div = document.createElement("div");
-    div.className = "qrow";
+    const indet = t.status === "merging" || t.status === "syncing";
+    div.className = "qrow" + (indet ? " indet" : "");
     const meta = t.status === "downloading"
       ? `${fmtSpeed(t.speed)} · 剩余 ${fmtEta(t.eta) || "—"}`
       : STATUS_TEXT[t.status] || t.status;
+    const pct = Math.min(100, t.percent || 0);
+    const flow = t.status === "downloading"
+      ? `<span class="qflow" style="width:${pct}%"><b></b><b></b><b></b><b></b><b></b><b></b></span>`
+      : "";
     div.innerHTML = `
       <div class="qname">${esc(t.title || t.url)}${t.quality_label ? `<small>${esc(t.quality_label)}</small>` : ""}</div>
-      <div class="qtrack"><i style="width:${Math.min(100, t.percent || 0)}%"></i></div>
-      <div class="qnum">${Math.round(t.percent || 0)}%<small>${esc(meta)}</small></div>
+      <div class="qtrack"><i style="width:${pct}%"></i>${flow}</div>
+      <div class="qnum">${Math.round(pct)}%<small>${esc(meta)}</small></div>
       <div class="qops"><a data-act="cancel">取消</a></div>
     `;
     div.querySelector('[data-act="cancel"]').onclick = () =>
