@@ -6,179 +6,194 @@
 <title>boliu 捕流</title>
 <style>
 :root {
-  --ink: #2d2317;
-  --ink-soft: #6b5d49;
-  --ink-faint: #a89980;
-  --paper: #fbf7f0;
-  --line-strong: #2d2317;
-  --line-soft: #e6dac4;
-  --line-faint: #ede3d0;
-  --accent: #c2410c;
-  --ok: #4d7c0f;
-  --err: #b91c1c;
+  --bg: #ffffff;
+  --ink: #111111;
+  --ink2: #555555;
+  --ink3: #9a9a9a;
+  --line-hard: #111111;
+  --line-soft: #e3e3e3;
+  --line-faint: #eeeeee;
+  --red: #e30613;
+  --green: #0f8a3d;
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; background: var(--paper); color: var(--ink);
-  font: 14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif;
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.55 "Helvetica Neue", Helvetica, Arial, "Segoe UI", "Microsoft YaHei", sans-serif;
 }
-.serif { font-family: Georgia, "STSong", "SimSun", serif; }
-.wrap { max-width: 1020px; margin: 0 auto; padding: 26px clamp(18px, 4vw, 48px) 60px; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 22px clamp(16px, 4vw, 48px) 60px; }
+.lbl { font-size: 11px; letter-spacing: 3px; color: var(--ink3); text-transform: uppercase; }
+a { cursor: pointer; }
 
-/* 刊头 + 指示灯 */
-.masthead { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid var(--line-strong); padding-bottom: 12px; }
-.masthead .brand { font-size: 15px; letter-spacing: 6px; font-weight: 700; }
+/* 刊头 */
+.masthead { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid var(--line-hard); padding-bottom: 10px; }
+.masthead .brand { font-size: 15px; font-weight: 800; letter-spacing: 4px; }
 .masthead .sp { flex: 1; }
-.net { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.net { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .lamp {
   display: inline-flex; align-items: center; gap: 7px; background: transparent;
-  border: none; cursor: pointer; font: 12px "Segoe UI", "Microsoft YaHei", sans-serif;
-  color: var(--ink-soft); padding: 5px 10px; border-radius: 999px;
+  border: none; cursor: pointer; font: 12px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif;
+  color: var(--ink2); padding: 5px 9px;
 }
-.lamp:hover { background: rgba(45, 35, 23, .05); }
-.bulb { width: 9px; height: 9px; border-radius: 50%; background: #c9b795; flex-shrink: 0; transition: background .3s, box-shadow .3s; }
-.lamp.ok .bulb { background: var(--ok); box-shadow: 0 0 6px rgba(77, 124, 15, .55); }
-.lamp.err .bulb { background: var(--err); box-shadow: 0 0 6px rgba(185, 28, 28, .5); }
+.lamp:hover { color: var(--ink); }
+.bulb { width: 8px; height: 8px; background: #c0c0c0; flex-shrink: 0; transition: background .3s; }
+.lamp.ok .bulb { background: var(--green); }
+.lamp.err .bulb { background: var(--red); }
 .mlink {
-  background: transparent; border: none; cursor: pointer; font: 12px "Segoe UI", "Microsoft YaHei", sans-serif;
-  color: var(--ink-faint); padding: 5px 10px; border-radius: 999px; text-decoration: none;
-  border-bottom: 1px dotted var(--ink-faint);
+  background: transparent; border: none; cursor: pointer; font: 12px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif;
+  color: var(--ink3); padding: 5px 9px; text-decoration: underline; text-underline-offset: 3px;
 }
-.mlink:hover { color: var(--accent); }
+.mlink:hover { color: var(--red); }
 
-/* 刊名 + 输入 */
-.hero { text-align: center; padding: 38px 0 24px; }
-.hero h1 { font-size: clamp(38px, 7vw, 56px); margin: 0 0 6px; letter-spacing: clamp(6px, 1.6vw, 14px); font-weight: 700; }
-.hero p { margin: 0 0 24px; font-size: 13px; color: var(--ink-faint); letter-spacing: 3px; }
-.searchline { max-width: 640px; margin: 0 auto; display: flex; align-items: flex-end; gap: 18px; }
+/* 标题区 */
+.headline { display: flex; align-items: flex-end; gap: 24px; padding: 30px 0 22px; flex-wrap: wrap; }
+.headline h1 { font-size: clamp(40px, 7vw, 60px); margin: 0; font-weight: 900; letter-spacing: 2px; line-height: .95; }
+.headline .desc { font-size: 12px; color: var(--ink3); padding-bottom: 6px; }
+.headline .desc b { color: var(--ink); }
+.searchline { display: flex; gap: 0; margin-bottom: 0; }
 .searchline input {
-  flex: 1; background: transparent; border: none; border-bottom: 1px solid #c9b795;
-  font: 17px Georgia, "STSong", "SimSun", serif; color: var(--ink); padding: 8px 2px; outline: none; min-width: 0;
+  flex: 1; background: #fff; border: 1px solid var(--line-hard); border-right: none;
+  font: 15px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; color: var(--ink);
+  padding: 12px 14px; outline: none; min-width: 0;
 }
-.searchline input:focus { border-bottom-color: var(--accent); }
+.searchline input:focus { border-color: var(--red); }
 .searchline button {
-  background: transparent; border: none; cursor: pointer; color: var(--accent);
-  font: 700 16px Georgia, "STSong", "SimSun", serif; letter-spacing: 8px; padding: 8px 0 9px 8px; flex-shrink: 0;
+  background: var(--ink); color: #fff; border: 1px solid var(--ink); cursor: pointer;
+  font: 700 14px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; letter-spacing: 4px; padding: 12px 26px;
 }
+.searchline button:hover { background: var(--red); border-color: var(--red); }
 .searchline button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* 解析结果 */
 .rule { border: none; border-top: 1px solid var(--line-soft); margin: 26px 0 0; }
-#stage { display: none; gap: clamp(20px, 4vw, 36px); padding-top: 30px; align-items: flex-start; }
+#stage { display: none; gap: clamp(20px, 4vw, 40px); padding-top: 28px; align-items: flex-start; }
 #stage.show { display: flex; }
 .poster {
-  position: relative; width: 320px; height: 200px; flex-shrink: 0; border-radius: 3px; overflow: hidden;
-  background: linear-gradient(140deg, #e8b98a 0%, #b45309 62%, #7c2d12 100%);
-  background-size: cover; background-position: center;
-  display: flex; align-items: center; justify-content: center; color: #fff8ef;
+  position: relative; width: 320px; height: 200px; flex-shrink: 0; overflow: hidden;
+  background: #111; background-size: cover; background-position: center;
+  display: flex; align-items: center; justify-content: center; color: #fff;
 }
-.poster .pmark { font-size: 42px; opacity: .9; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.poster .pmark { font-size: 40px; opacity: .9; }
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
 .vinfo { flex: 1; min-width: 0; }
-.vinfo .vtitle { font-size: clamp(17px, 2.6vw, 22px); line-height: 1.45; margin: 2px 0 8px; font-weight: 700; }
-.vinfo .vmeta { font-size: 12px; color: var(--ink-faint); letter-spacing: 2px; margin-bottom: 20px; }
-.quals { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; }
+.vinfo .vtitle { font-size: clamp(16px, 2.6vw, 21px); line-height: 1.4; margin: 0 0 8px; font-weight: 800; }
+.vinfo .vmeta { font-size: 11px; color: var(--ink3); letter-spacing: 2px; margin-bottom: 18px; text-transform: uppercase; }
+.quals { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
 .qual {
-  cursor: pointer; user-select: none; font-size: clamp(15px, 2.4vw, 20px); color: var(--ink-faint);
+  cursor: pointer; user-select: none; font-size: clamp(15px, 2.4vw, 19px); font-weight: 600; color: var(--ink3);
   padding: 2px 1px 6px; border-bottom: 2px solid transparent;
 }
-.qual small { font-size: 11px; letter-spacing: 0; margin-left: 6px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
-.qual.sel { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
-.qual.sel small { color: var(--accent); }
-.dlnote { margin-top: 18px; font-size: 13px; color: var(--ink-soft); letter-spacing: 1px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.qual small { font-size: 11px; font-weight: 400; letter-spacing: 0; margin-left: 6px; color: inherit; }
+.qual.sel { color: var(--ink); border-bottom-color: var(--red); }
+.qual.sel small { color: var(--red); }
+.dlnote { margin-top: 18px; font-size: 13px; color: var(--ink2); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .dlnote .dlbtn {
-  border: none; background: transparent; cursor: pointer; color: var(--accent);
-  font: 700 15px Georgia, "STSong", "SimSun", serif; letter-spacing: 2px; padding: 0;
-  border-bottom: 1px solid var(--accent);
+  border: none; background: transparent; cursor: pointer; color: var(--red);
+  font: 700 14px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; letter-spacing: 2px; padding: 0;
+  text-decoration: underline; text-underline-offset: 4px;
 }
 .dlnote .dlbtn:disabled { opacity: .45; cursor: not-allowed; }
-.dlnote .hint { color: var(--ink-faint); }
+.dlnote .hint { color: var(--ink3); font-size: 12px; }
 
 /* 队列 / 历史 */
-.section { padding-top: 34px; }
-.qlabel { font-size: 11px; letter-spacing: 6px; color: var(--ink-faint); margin-bottom: 12px; display: flex; align-items: baseline; gap: 16px; }
-.qlabel .ops { margin-left: auto; letter-spacing: 1px; }
-.qlabel .ops a { color: var(--ink-faint); text-decoration: none; border-bottom: 1px dotted var(--ink-faint); cursor: pointer; margin-left: 12px; }
-.qlabel .ops a:hover { color: var(--accent); }
-.qrow { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line-faint); }
+.section { padding-top: 32px; }
+.qlabel { display: flex; align-items: baseline; gap: 16px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid var(--line-hard); }
+.qlabel .ops { margin-left: auto; letter-spacing: 0; }
+.qlabel .ops a { color: var(--ink3); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; margin-left: 14px; }
+.qlabel .ops a:hover { color: var(--red); }
+.qrow { display: flex; align-items: center; gap: 20px; padding: 13px 0; border-bottom: 1px solid var(--line-faint); }
 .qrow:last-child { border-bottom: none; }
-.qrow .qname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
-.qrow .qname small { font-size: 11px; color: var(--ink-faint); margin-left: 10px; letter-spacing: 1px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
-.qrow .qname .errmsg { display: block; color: var(--err); font-size: 12px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; white-space: normal; margin-top: 2px; }
-.qrow .qtrack { width: 170px; height: 2px; background: var(--line-soft); position: relative; flex-shrink: 0; }
-.qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transition: width .4s; }
-.qrow .qnum { font-size: clamp(17px, 2.4vw, 22px); font-weight: 700; min-width: 88px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-.qrow .qnum small { font-size: 11px; color: var(--ink-faint); display: block; letter-spacing: 1px; font-weight: 400; }
-.qrow.done .qname { color: var(--ink-soft); }
-.qrow.done .qnum { color: var(--ok); }
+.qrow .qname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
+.qrow .qname small { font-size: 11px; color: var(--ink3); margin-left: 10px; font-weight: 400; letter-spacing: 1px; }
+.qrow .qname .errmsg { display: block; color: var(--red); font-size: 12px; font-weight: 400; white-space: normal; margin-top: 2px; }
+.qrow .qtrack { width: 170px; height: 4px; background: var(--line-faint); position: relative; flex-shrink: 0; }
+.qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); transition: width .4s; }
+.qrow .qnum { font-size: clamp(16px, 2.4vw, 21px); font-weight: 800; min-width: 88px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.qrow .qnum small { font-size: 11px; color: var(--ink3); display: block; letter-spacing: 1px; font-weight: 400; }
+.qrow.done .qname { color: var(--ink2); }
+.qrow.done .qnum { color: var(--green); }
 .qrow .qops { flex-shrink: 0; display: flex; gap: 12px; }
-.qrow .qops a { color: var(--ink-faint); text-decoration: none; font-size: 12px; border-bottom: 1px dotted var(--ink-faint); cursor: pointer; }
-.qrow .qops a:hover { color: var(--accent); }
-.qrow .qops a.danger:hover { color: var(--err); }
-.empty { color: var(--ink-faint); font-size: 12px; letter-spacing: 2px; padding: 10px 0; }
+.qrow .qops a { color: var(--ink3); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+.qrow .qops a:hover { color: var(--red); }
+.qrow .qops a.danger:hover { color: var(--red); }
+.empty { color: var(--ink3); font-size: 12px; padding: 10px 0; }
 
 /* 弹层 */
-.mask { display: none; position: fixed; inset: 0; background: rgba(45,35,23,.35); z-index: 10; align-items: flex-start; justify-content: center; padding: 60px 16px; }
+.mask { display: none; position: fixed; inset: 0; background: rgba(17,17,17,.45); z-index: 10; align-items: flex-start; justify-content: center; padding: 50px 16px; }
 .mask.show { display: flex; }
-.modal { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 4px; padding: 20px 24px 24px; width: 100%; max-width: 460px; max-height: 82vh; overflow: auto; }
-.mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.mhead h3 { margin: 0; font-size: 18px; }
+.modal { background: #fff; border: 1px solid var(--line-soft); border-top: 3px solid var(--line-hard); padding: 18px 22px 22px; width: 100%; max-width: 480px; max-height: 84vh; overflow: auto; }
+.mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.mhead h3 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 1px; }
 .mclose {
-  background: transparent; border: none; cursor: pointer; color: var(--ink-faint);
-  font-size: 22px; line-height: 1; padding: 2px 10px; font-family: "Segoe UI", sans-serif;
+  background: transparent; border: none; cursor: pointer; color: var(--ink3);
+  font-size: 22px; line-height: 1; padding: 2px 10px; font-family: Arial, sans-serif;
 }
-.mclose:hover { color: var(--err); }
-.modal .sub { font-size: 12px; color: var(--ink-faint); letter-spacing: 1px; margin-bottom: 6px; }
+.mclose:hover { color: var(--red); }
+.modal .sub { font-size: 12px; color: var(--ink3); margin-bottom: 8px; }
 .modal textarea {
   width: 100%; height: 90px; font: 12px Consolas, monospace; color: var(--ink);
-  border: 1px solid var(--line-soft); border-radius: 3px; padding: 8px; resize: vertical; background: #fffdf8;
+  border: 1px solid var(--line-soft); padding: 8px; resize: vertical; background: #fff; outline: none;
 }
+.modal textarea:focus { border-color: var(--red); }
 .modal input.minput {
-  width: 100%; font: 14px "Segoe UI", "Microsoft YaHei", sans-serif; color: var(--ink);
-  border: 1px solid var(--line-soft); border-radius: 3px; padding: 9px 10px; background: #fffdf8; outline: none;
+  width: 100%; font: 14px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; color: var(--ink);
+  border: 1px solid var(--line-hard); padding: 10px 12px; background: #fff; outline: none;
 }
-.modal input.minput:focus { border-color: var(--accent); }
+.modal input.minput:focus { border-color: var(--red); }
 .modal .btnrow { margin-top: 14px; display: flex; gap: 10px; align-items: center; }
 .modal button.mbtn {
-  border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer;
-  font: 13px Georgia, "STSong", "SimSun", serif; letter-spacing: 4px; padding: 8px 20px; border-radius: 3px;
+  border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer;
+  font: 700 13px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; letter-spacing: 3px; padding: 9px 20px;
 }
-.modal button.mbtn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--line-soft); }
-.modal button.mbtn.danger { background: var(--err); border-color: var(--err); color: #fff8ef; }
+.modal button.mbtn:hover { background: var(--red); border-color: var(--red); }
+.modal button.mbtn.ghost { background: #fff; color: var(--ink2); border-color: var(--line-soft); }
+.modal button.mbtn.ghost:hover { background: #fff; color: var(--red); border-color: var(--red); }
+.modal button.mbtn.danger { background: var(--red); border-color: var(--red); }
 .modal .msg { font-size: 12px; margin-top: 10px; }
-.modal .msg.ok { color: var(--ok); }
-.modal .msg.err { color: var(--err); }
+.modal .msg.ok { color: var(--green); }
+.modal .msg.err { color: var(--red); }
 .qrbox { text-align: center; margin-top: 12px; }
 .qrbox svg { width: 200px; height: 200px; }
 .acct { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line-faint); }
 .acct:last-of-type { border-bottom: none; }
-.acct .bulb { width: 11px; height: 11px; }
-.acct.ok .bulb { background: var(--ok); box-shadow: 0 0 6px rgba(77, 124, 15, .55); }
+.acct .bulb { width: 10px; height: 10px; }
+.acct.ok .bulb { background: var(--green); }
 .acct .ainfo { flex: 1; min-width: 0; }
 .acct .ainfo b { font-size: 14px; display: block; }
-.acct .ainfo small { font-size: 12px; color: var(--ink-faint); }
+.acct .ainfo small { font-size: 12px; color: var(--ink3); }
 .acct .mbtn { flex-shrink: 0; }
-.cf-text { font-size: 14px; padding: 10px 0 4px; }
+.cf-text { font-size: 14px; padding: 8px 0 2px; }
+
+/* 文件夹浏览器 */
+.pick-path { display: flex; gap: 8px; margin: 10px 0 8px; }
+.pick-path input { flex: 1; font: 13px Consolas, monospace !important; }
+.pick-quick { display: flex; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
+.pick-quick a { color: var(--ink2); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.pick-quick a:hover { color: var(--red); }
+.pick-list { border: 1px solid var(--line-soft); height: 230px; overflow: auto; margin-bottom: 6px; }
+.pick-row { padding: 8px 14px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--line-faint); display: flex; gap: 10px; align-items: center; }
+.pick-row:hover { background: #f5f5f5; color: var(--red); }
+.pick-row .ppfx { color: var(--ink3); font-family: Consolas, monospace; }
+.pick-foot { font-size: 11px; color: var(--ink3); margin-bottom: 2px; }
 
 /* toast */
 #toast {
   position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%);
-  background: var(--ink); color: var(--paper); font-size: 13px; letter-spacing: 1px;
-  padding: 10px 22px; border-radius: 3px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20;
+  background: var(--ink); color: #fff; font-size: 13px;
+  padding: 10px 22px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20;
   max-width: 80vw; word-break: break-all;
 }
-#toast.show { opacity: .95; }
-#toast.ok { background: var(--ok); }
-#toast.err { background: var(--err); }
+#toast.show { opacity: .96; }
+#toast.ok { background: var(--green); }
+#toast.err { background: var(--red); }
 
 /* 窄屏自适应 */
 @media (max-width: 720px) {
   .masthead { flex-wrap: wrap; row-gap: 6px; }
   .net { width: 100%; }
-  .lamp { padding: 5px 8px; }
-  .hero h1 { letter-spacing: 6px; }
-  .searchline { flex-direction: column; align-items: stretch; gap: 10px; }
-  .searchline button { padding: 11px 0; text-align: center; letter-spacing: 6px; }
+  .searchline { flex-direction: column; gap: 10px; }
+  .searchline input { border-right: 1px solid var(--line-hard); }
+  .searchline button { padding: 12px 0; }
   #stage.show { flex-direction: column; }
   .poster { width: 100%; height: 52vw; max-height: 320px; }
   .qrow { flex-wrap: wrap; row-gap: 10px; }
@@ -186,14 +201,14 @@ body {
   .qrow .qtrack { flex: 1; width: auto; }
   .qrow .qnum { min-width: 72px; }
   .qrow .qops { margin-left: auto; }
-  .wrap { padding: 16px 16px 48px; }
+  .wrap { padding: 14px 14px 48px; }
 }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="masthead">
-    <div class="brand serif">BOLIU 捕流</div>
+    <div class="brand">BOLIU 捕流</div>
     <div class="sp"></div>
     <div class="net">
       <button class="lamp" id="lamp-bili" title="检测中…"><i class="bulb"></i>哔哩哔哩</button>
@@ -203,13 +218,14 @@ body {
     </div>
   </div>
 
-  <div class="hero">
-    <h1 class="serif">捕流</h1>
-    <p>把哔哩哔哩与 YouTube 的视频，收进你的硬盘</p>
-    <div class="searchline">
-      <input id="url" spellcheck="false" placeholder="粘贴视频链接，回车解析">
-      <button class="serif" id="btn-parse">解 析</button>
-    </div>
+  <div class="headline">
+    <h1>捕流</h1>
+    <div class="desc">把哔哩哔哩与 YouTube 的视频，收进你的硬盘<br><b>粘贴链接 → 选清晰度 → 自动校准音画</b></div>
+  </div>
+
+  <div class="searchline">
+    <input id="url" spellcheck="false" placeholder="粘贴视频链接，回车解析">
+    <button id="btn-parse">解 析</button>
   </div>
 
   <hr class="rule">
@@ -220,12 +236,11 @@ body {
       <img id="thumb" referrerpolicy="no-referrer" alt="封面">
     </div>
     <div class="vinfo">
-      <div class="vtitle serif" id="v-title"></div>
+      <div class="vtitle" id="v-title"></div>
       <div class="vmeta" id="v-meta"></div>
-      <div class="quals serif" id="quals"></div>
+      <div class="quals" id="quals"></div>
       <div class="dlnote">
         <button class="dlbtn" id="btn-dl">开始下载</button>
-        <span>·</span>
         <span id="dl-size"></span>
         <span class="hint" id="dl-hint"></span>
         <span class="hint">下载后自动校准音画同步</span>
@@ -234,12 +249,12 @@ body {
   </div>
 
   <div class="section" id="queue-sec" style="display:none">
-    <div class="qlabel">下 载 队 列</div>
+    <div class="qlabel"><span class="lbl">QUEUE</span>下载队列</div>
     <div id="queue"></div>
   </div>
 
   <div class="section">
-    <div class="qlabel">下 载 历 史
+    <div class="qlabel"><span class="lbl">HISTORY</span>下载历史
       <span class="ops">
         <a id="lnk-clear">清空记录</a>
         <a id="lnk-clear-files">连文件清空</a>
@@ -252,7 +267,7 @@ body {
 <div class="mask" id="mask">
   <div class="modal">
     <div class="mhead">
-      <h3 class="serif">登录管理</h3>
+      <h3>登录管理</h3>
       <button class="mclose" id="btn-close" title="关闭">×</button>
     </div>
     <div class="sub">登录状态保存在本地，仅用于解锁清晰度与受限内容</div>
@@ -281,42 +296,36 @@ body {
   </div>
 </div>
 
-<div class="mask" id="mask-save">
+<div class="mask" id="mask-pick">
   <div class="modal">
     <div class="mhead">
-      <h3 class="serif">另存为</h3>
-      <button class="mclose" id="btn-save-x" title="关闭">×</button>
+      <h3 id="pick-title">选择文件夹</h3>
+      <button class="mclose" id="pick-x" title="关闭">×</button>
     </div>
-    <div class="sub" id="save-title"></div>
-    <input class="minput" id="save-dir" placeholder="目标目录（不存在会自动创建）">
+    <div class="sub">双击列表进入子目录，确认使用当前路径</div>
+    <div class="pick-path">
+      <input class="minput" id="pick-path" spellcheck="false">
+      <button class="mbtn ghost" id="pick-go">前往</button>
+    </div>
+    <div class="pick-quick">
+      <a data-quick="">此电脑</a>
+      <a data-quick="home">用户目录</a>
+      <a data-quick="desktop">桌面</a>
+      <a data-quick="downloads">下载</a>
+    </div>
+    <div class="pick-list" id="pick-list"></div>
+    <div class="pick-foot" id="pick-cur"></div>
     <div class="btnrow">
-      <button class="mbtn" id="btn-save-go">复 制</button>
-      <button class="mbtn ghost" id="btn-save-cancel">取 消</button>
+      <button class="mbtn" id="pick-ok">使用此目录</button>
+      <button class="mbtn ghost" id="pick-cancel">取 消</button>
     </div>
-    <div class="msg" id="save-msg"></div>
-  </div>
-</div>
-
-<div class="mask" id="mask-dir">
-  <div class="modal">
-    <div class="mhead">
-      <h3 class="serif">下载目录</h3>
-      <button class="mclose" id="dir-x" title="关闭">×</button>
-    </div>
-    <div class="sub">下载的视频会保存到这个文件夹</div>
-    <input class="minput" id="dir-input">
-    <div class="btnrow">
-      <button class="mbtn" id="dir-ok">保 存</button>
-      <button class="mbtn ghost" id="dir-cancel">取 消</button>
-    </div>
-    <div class="msg" id="dir-msg"></div>
   </div>
 </div>
 
 <div class="mask" id="mask-confirm">
   <div class="modal">
     <div class="mhead">
-      <h3 class="serif" id="cf-title">确认</h3>
+      <h3 id="cf-title">确认</h3>
       <button class="mclose" id="cf-x" title="关闭">×</button>
     </div>
     <div class="cf-text" id="cf-text"></div>
@@ -355,7 +364,7 @@ async function api(path, opts = {}) {
   return data;
 }
 
-/* ---------- 自制确认弹层（嵌入式浏览器禁用原生 confirm/prompt） ---------- */
+/* ---------- 自制确认弹层 ---------- */
 let cfResolve = null;
 function askConfirm(text, opts = {}) {
   $("cf-text").textContent = text;
@@ -553,9 +562,9 @@ function renderQueue(tasks) {
       ? `${fmtSpeed(t.speed)} · 剩余 ${fmtEta(t.eta) || "—"}`
       : STATUS_TEXT[t.status] || t.status;
     div.innerHTML = `
-      <div class="qname serif">${esc(t.title || t.url)}${t.quality_label ? `<small>${esc(t.quality_label)}</small>` : ""}</div>
+      <div class="qname">${esc(t.title || t.url)}${t.quality_label ? `<small>${esc(t.quality_label)}</small>` : ""}</div>
       <div class="qtrack"><i style="width:${Math.min(100, t.percent || 0)}%"></i></div>
-      <div class="qnum serif">${Math.round(t.percent || 0)}%<small>${esc(meta)}</small></div>
+      <div class="qnum">${Math.round(t.percent || 0)}%<small>${esc(meta)}</small></div>
       <div class="qops"><a data-act="cancel">取消</a></div>
     `;
     div.querySelector('[data-act="cancel"]').onclick = () =>
@@ -600,9 +609,9 @@ function renderHistory(entries) {
       ? `<a data-act="reveal">打开</a><a data-act="save">另存为</a><a data-act="delfile" class="danger">删文件</a><a data-act="delrec" class="danger">记录×</a>`
       : `<a data-act="delrec" class="danger">记录×</a>`;
     div.innerHTML = `
-      <div class="qname serif">${esc(e.title)}<small>${esc(plat)}</small>${e.error ? `<span class="errmsg">${esc(e.error)}</span>` : ""}</div>
+      <div class="qname">${esc(e.title)}<small>${esc(plat)}</small>${e.error ? `<span class="errmsg">${esc(e.error)}</span>` : ""}</div>
       <div class="qtrack">${trackHtml}</div>
-      <div class="qnum serif">${numHtml}</div>
+      <div class="qnum">${numHtml}</div>
       <div class="qops">${ops}</div>
     `;
     const bind = (act, fn) => {
@@ -653,52 +662,98 @@ async function clearHistory(withFiles) {
   }
 }
 
-/* ---------- 另存为 ---------- */
+/* ---------- 文件夹浏览器（选目录 / 另存为共用） ---------- */
+let pickResolve = null;
+let pickCur = "";
+let pickMeta = {};
+
+function joinPath(base, name) {
+  if (!base) return name;
+  return base.endsWith("\\") || base.endsWith("/") ? base + name : base + "\\" + name;
+}
+
+async function fsOpen(path) {
+  const list = $("pick-list");
+  list.innerHTML = '<div class="empty" style="padding:10px 14px">加载中…</div>';
+  try {
+    const r = await api("/fs/list?path=" + encodeURIComponent(path || ""));
+    pickMeta = r;
+    pickCur = r.path || "";
+    $("pick-path").value = pickCur;
+    $("pick-cur").textContent = pickCur ? "当前：" + pickCur : "请选择磁盘或常用目录";
+    $("pick-ok").disabled = !pickCur;
+    list.innerHTML = "";
+    if (r.error) { list.innerHTML = `<div class="empty" style="padding:10px 14px">${esc(r.error)}</div>`; }
+    (r.dirs || []).forEach(name => {
+      const row = document.createElement("div");
+      row.className = "pick-row";
+      row.innerHTML = `<span class="ppfx">▸</span>${esc(name)}`;
+      row.onclick = () => fsOpen(joinPath(pickCur, name));
+      list.appendChild(row);
+    });
+    if (!(r.dirs || []).length && !r.error) list.innerHTML = '<div class="empty" style="padding:10px 14px">（空目录）</div>';
+  } catch (e) {
+    list.innerHTML = `<div class="empty" style="padding:10px 14px">${esc(e.message)}</div>`;
+  }
+}
+
+function openPicker(title, initialPath, onPick) {
+  $("pick-title").textContent = title;
+  $("mask-pick").classList.add("show");
+  pickResolve = onPick;
+  fsOpen(initialPath || "");
+}
+
+function closePicker() {
+  $("mask-pick").classList.remove("show");
+  pickResolve = null;
+}
+
+$("pick-go").onclick = () => fsOpen($("pick-path").value.trim());
+$("pick-path").addEventListener("keydown", e => { if (e.key === "Enter") fsOpen($("pick-path").value.trim()); });
+$("pick-ok").onclick = () => {
+  if (!pickCur) return;
+  const p = pickCur;
+  closePicker();
+  if (pickResolve) pickResolve(p);
+};
+$("pick-cancel").onclick = closePicker;
+$("pick-x").onclick = closePicker;
+document.querySelectorAll(".pick-quick a").forEach(a => {
+  a.onclick = () => {
+    const key = a.getAttribute("data-quick");
+    fsOpen(key ? (pickMeta[key] || "") : "");
+  };
+});
+
+/* 另存为：picker 直接执行复制 */
 let saveEntry = null;
 
 function openSaveAs(entry) {
   saveEntry = entry;
-  $("save-title").textContent = entry.title || "";
-  $("save-dir").value = "";
-  $("save-msg").textContent = "";
-  $("mask-save").classList.add("show");
+  const short = (entry.title || "").length > 36 ? (entry.title || "").slice(0, 36) + "…" : (entry.title || "");
+  openPicker("另存为 · " + short, "", async (dest) => {
+    try {
+      const r = await api(`/history/${saveEntry.id}/save-as`, { method: "POST", body: { dest_dir: dest } });
+      toast("已复制到 " + r.path, "ok");
+      loadHistory();
+    } catch (e) {
+      toast("复制失败：" + e.message, "err");
+    }
+  });
 }
 
-async function doSaveAs() {
-  if (!saveEntry) return;
-  const dir = $("save-dir").value.trim();
-  if (!dir) { $("save-msg").textContent = "请填写目标目录"; $("save-msg").className = "msg err"; return; }
-  try {
-    const r = await api(`/history/${saveEntry.id}/save-as`, { method: "POST", body: { dest_dir: dir } });
-    $("save-msg").textContent = "已复制到 " + r.path;
-    $("save-msg").className = "msg ok";
-    toast("另存为完成", "ok");
-    setTimeout(() => $("mask-save").classList.remove("show"), 900);
-  } catch (e) {
-    $("save-msg").textContent = e.message;
-    $("save-msg").className = "msg err";
-  }
-}
-
-/* ---------- 下载目录 ---------- */
+/* 下载目录：picker 保存配置 */
 async function openDirModal() {
   const cur = (await api("/config").catch(() => ({ download_dir: "" }))).download_dir;
-  $("dir-input").value = cur;
-  $("dir-msg").textContent = "";
-  $("mask-dir").classList.add("show");
-}
-
-async function saveDir() {
-  const dir = $("dir-input").value.trim();
-  if (!dir) { $("dir-msg").textContent = "请填写目录"; $("dir-msg").className = "msg err"; return; }
-  try {
-    await api("/config", { method: "POST", body: { download_dir: dir } });
-    toast("下载目录已更新", "ok");
-    $("mask-dir").classList.remove("show");
-  } catch (e) {
-    $("dir-msg").textContent = e.message;
-    $("dir-msg").className = "msg err";
-  }
+  openPicker("下载目录", cur || "", async (dir) => {
+    try {
+      await api("/config", { method: "POST", body: { download_dir: dir } });
+      toast("下载目录已更新", "ok");
+    } catch (e) {
+      toast("保存失败：" + e.message, "err");
+    }
+  });
 }
 
 /* ---------- 登录弹层 ---------- */
@@ -779,12 +834,6 @@ $("btn-close").onclick = () => {
   $("mask").classList.remove("show");
   if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
 };
-$("btn-save-go").onclick = doSaveAs;
-$("btn-save-cancel").onclick = () => $("mask-save").classList.remove("show");
-$("btn-save-x").onclick = () => $("mask-save").classList.remove("show");
-$("dir-ok").onclick = saveDir;
-$("dir-cancel").onclick = () => $("mask-dir").classList.remove("show");
-$("dir-x").onclick = () => $("mask-dir").classList.remove("show");
 $("lnk-clear").onclick = () => clearHistory(false);
 $("lnk-clear-files").onclick = () => clearHistory(true);
 

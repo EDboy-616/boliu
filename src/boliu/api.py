@@ -10,7 +10,7 @@ import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from . import auth, config, guard, history, netcheck, resolver
+from . import auth, config, fsbrowse, guard, history, netcheck, resolver
 from .tasks import TaskManager
 
 router = APIRouter(prefix="/api")
@@ -147,6 +147,12 @@ def yt_logout() -> dict:
 @router.get("/config")
 def get_config() -> dict:
     return {"download_dir": config.load_download_dir()}
+
+
+@router.get("/fs/list")
+def fs_list(path: str = "") -> dict:
+    """目录浏览：空路径返回盘符与常用目录，否则列出子目录。"""
+    return fsbrowse.list_dirs(path)
 
 
 # ---------- 下载历史 ----------
