@@ -94,6 +94,9 @@ a { cursor: pointer; }
 }
 .dlnote .dlbtn:disabled { opacity: .45; cursor: not-allowed; }
 .dlnote .hint { color: var(--ink3); font-size: 12px; }
+.dlnote .sp { flex: 1; }
+.dlnote .mline { color: var(--ink3); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dlnote .mline:hover { color: var(--red); }
 
 /* 队列 / 历史 */
 .section { padding-top: 32px; }
@@ -270,6 +273,8 @@ a { cursor: pointer; }
         <span id="dl-size"></span>
         <span class="hint" id="dl-hint"></span>
         <span class="hint">下载后自动校准音画同步</span>
+        <span class="sp"></span>
+        <a class="mline" id="lnk-clear-parse">清 除</a>
       </div>
     </div>
   </div>
@@ -553,6 +558,23 @@ async function startDownload() {
   } finally {
     btn.disabled = false;
   }
+}
+
+/* 一键清除解析结果：封面/标题/档位/提示联动清除 */
+function clearParse() {
+  parsed = null;
+  selQual = null;
+  $("stage").classList.remove("show");
+  $("quals").innerHTML = "";
+  $("v-title").textContent = "";
+  $("v-meta").textContent = "";
+  $("dl-size").textContent = "";
+  $("dl-hint").textContent = "";
+  $("thumb").removeAttribute("src");
+  $("thumb").style.display = "none";
+  $("poster").style.backgroundImage = "";
+  $("url").value = "";
+  $("url").focus();
 }
 
 /* ---------- 队列 ---------- */
@@ -852,6 +874,7 @@ async function importYT() {
 $("btn-parse").onclick = doParse;
 $("url").addEventListener("keydown", e => { if (e.key === "Enter") doParse(); });
 $("btn-dl").onclick = startDownload;
+$("lnk-clear-parse").onclick = clearParse;
 $("lnk-login").onclick = openModal;
 $("lnk-dir").onclick = openDirModal;
 $("lamp-bili").onclick = refreshNet;
