@@ -23,58 +23,69 @@ body {
   font: 14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif;
 }
 .serif { font-family: Georgia, "STSong", "SimSun", serif; }
-.wrap { max-width: 860px; margin: 0 auto; padding: 26px 40px 60px; }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 26px clamp(18px, 4vw, 48px) 60px; }
 
-/* 刊头 */
-.masthead { display: flex; align-items: baseline; gap: 18px; border-bottom: 2px solid var(--line-strong); padding-bottom: 12px; }
+/* 刊头 + 指示灯 */
+.masthead { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid var(--line-strong); padding-bottom: 12px; }
 .masthead .brand { font-size: 15px; letter-spacing: 6px; font-weight: 700; }
 .masthead .sp { flex: 1; }
-.masthead .net { font-size: 12px; color: var(--ink-faint); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
-.masthead .net .live { width: 6px; height: 6px; border-radius: 50%; background: #c9b795; display: inline-block; margin-right: 5px; vertical-align: 1px; }
-.masthead .net .live.on { background: var(--ok); }
-.masthead .net .live.off { background: var(--err); }
-.masthead .net a { color: var(--ink-faint); text-decoration: none; border-bottom: 1px dotted var(--ink-faint); cursor: pointer; }
-.masthead .net a:hover { color: var(--accent); }
+.net { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.lamp {
+  display: inline-flex; align-items: center; gap: 7px; background: transparent;
+  border: none; cursor: pointer; font: 12px "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--ink-soft); padding: 5px 10px; border-radius: 999px;
+}
+.lamp:hover { background: rgba(45, 35, 23, .05); }
+.bulb { width: 9px; height: 9px; border-radius: 50%; background: #c9b795; flex-shrink: 0; transition: background .3s, box-shadow .3s; }
+.lamp.ok .bulb { background: var(--ok); box-shadow: 0 0 6px rgba(77, 124, 15, .55); }
+.lamp.err .bulb { background: var(--err); box-shadow: 0 0 6px rgba(185, 28, 28, .5); }
+.mlink {
+  background: transparent; border: none; cursor: pointer; font: 12px "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--ink-faint); padding: 5px 10px; border-radius: 999px; text-decoration: none;
+  border-bottom: 1px dotted var(--ink-faint);
+}
+.mlink:hover { color: var(--accent); }
 
 /* 刊名 + 输入 */
-.hero { text-align: center; padding: 40px 0 26px; }
-.hero h1 { font-size: 56px; margin: 0 0 6px; letter-spacing: 14px; font-weight: 700; }
-.hero p { margin: 0 0 26px; font-size: 13px; color: var(--ink-faint); letter-spacing: 3px; }
+.hero { text-align: center; padding: 38px 0 24px; }
+.hero h1 { font-size: clamp(38px, 7vw, 56px); margin: 0 0 6px; letter-spacing: clamp(6px, 1.6vw, 14px); font-weight: 700; }
+.hero p { margin: 0 0 24px; font-size: 13px; color: var(--ink-faint); letter-spacing: 3px; }
 .searchline { max-width: 640px; margin: 0 auto; display: flex; align-items: flex-end; gap: 18px; }
 .searchline input {
   flex: 1; background: transparent; border: none; border-bottom: 1px solid #c9b795;
-  font: 17px Georgia, "STSong", "SimSun", serif; color: var(--ink); padding: 8px 2px; outline: none;
+  font: 17px Georgia, "STSong", "SimSun", serif; color: var(--ink); padding: 8px 2px; outline: none; min-width: 0;
 }
 .searchline input:focus { border-bottom-color: var(--accent); }
 .searchline button {
   background: transparent; border: none; cursor: pointer; color: var(--accent);
-  font: 700 16px Georgia, "STSong", "SimSun", serif; letter-spacing: 8px; padding: 8px 0 9px 8px;
+  font: 700 16px Georgia, "STSong", "SimSun", serif; letter-spacing: 8px; padding: 8px 0 9px 8px; flex-shrink: 0;
 }
 .searchline button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* 解析结果 */
-.rule { border: none; border-top: 1px solid var(--line-soft); margin: 28px 0 0; }
-#stage { display: none; gap: 36px; padding-top: 32px; align-items: flex-start; }
+.rule { border: none; border-top: 1px solid var(--line-soft); margin: 26px 0 0; }
+#stage { display: none; gap: clamp(20px, 4vw, 36px); padding-top: 30px; align-items: flex-start; }
 #stage.show { display: flex; }
 .poster {
-  width: 320px; height: 200px; flex-shrink: 0; border-radius: 3px;
+  position: relative; width: 320px; height: 200px; flex-shrink: 0; border-radius: 3px; overflow: hidden;
   background: linear-gradient(140deg, #e8b98a 0%, #b45309 62%, #7c2d12 100%);
   background-size: cover; background-position: center;
   display: flex; align-items: center; justify-content: center; color: #fff8ef;
 }
 .poster .pmark { font-size: 42px; opacity: .9; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
 .vinfo { flex: 1; min-width: 0; }
-.vinfo .vtitle { font-size: 22px; line-height: 1.45; margin: 2px 0 8px; font-weight: 700; }
-.vinfo .vmeta { font-size: 12px; color: var(--ink-faint); letter-spacing: 2px; margin-bottom: 22px; }
-.quals { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; }
+.vinfo .vtitle { font-size: clamp(17px, 2.6vw, 22px); line-height: 1.45; margin: 2px 0 8px; font-weight: 700; }
+.vinfo .vmeta { font-size: 12px; color: var(--ink-faint); letter-spacing: 2px; margin-bottom: 20px; }
+.quals { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; }
 .qual {
-  cursor: pointer; user-select: none; font-size: 20px; color: var(--ink-faint);
+  cursor: pointer; user-select: none; font-size: clamp(15px, 2.4vw, 20px); color: var(--ink-faint);
   padding: 2px 1px 6px; border-bottom: 2px solid transparent;
 }
 .qual small { font-size: 11px; letter-spacing: 0; margin-left: 6px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
 .qual.sel { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
 .qual.sel small { color: var(--accent); }
-.dlnote { margin-top: 20px; font-size: 13px; color: var(--ink-soft); letter-spacing: 1px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.dlnote { margin-top: 18px; font-size: 13px; color: var(--ink-soft); letter-spacing: 1px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .dlnote .dlbtn {
   border: none; background: transparent; cursor: pointer; color: var(--accent);
   font: 700 15px Georgia, "STSong", "SimSun", serif; letter-spacing: 2px; padding: 0;
@@ -84,19 +95,19 @@ body {
 .dlnote .hint { color: var(--ink-faint); }
 
 /* 队列 / 历史 */
-.section { padding-top: 36px; }
-.qlabel { font-size: 11px; letter-spacing: 6px; color: var(--ink-faint); margin-bottom: 14px; display: flex; align-items: baseline; gap: 16px; }
+.section { padding-top: 34px; }
+.qlabel { font-size: 11px; letter-spacing: 6px; color: var(--ink-faint); margin-bottom: 12px; display: flex; align-items: baseline; gap: 16px; }
 .qlabel .ops { margin-left: auto; letter-spacing: 1px; }
 .qlabel .ops a { color: var(--ink-faint); text-decoration: none; border-bottom: 1px dotted var(--ink-faint); cursor: pointer; margin-left: 12px; }
 .qlabel .ops a:hover { color: var(--accent); }
-.qrow { display: flex; align-items: center; gap: 22px; padding: 15px 0; border-bottom: 1px solid var(--line-faint); }
+.qrow { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line-faint); }
 .qrow:last-child { border-bottom: none; }
 .qrow .qname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
 .qrow .qname small { font-size: 11px; color: var(--ink-faint); margin-left: 10px; letter-spacing: 1px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
 .qrow .qname .errmsg { display: block; color: var(--err); font-size: 12px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; white-space: normal; margin-top: 2px; }
 .qrow .qtrack { width: 170px; height: 2px; background: var(--line-soft); position: relative; flex-shrink: 0; }
 .qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transition: width .4s; }
-.qrow .qnum { font-size: 22px; font-weight: 700; min-width: 88px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.qrow .qnum { font-size: clamp(17px, 2.4vw, 22px); font-weight: 700; min-width: 88px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .qrow .qnum small { font-size: 11px; color: var(--ink-faint); display: block; letter-spacing: 1px; font-weight: 400; }
 .qrow.done .qname { color: var(--ink-soft); }
 .qrow.done .qnum { color: var(--ok); }
@@ -109,7 +120,7 @@ body {
 /* 弹层 */
 .mask { display: none; position: fixed; inset: 0; background: rgba(45,35,23,.35); z-index: 10; align-items: flex-start; justify-content: center; padding: 60px 16px; }
 .mask.show { display: flex; }
-.modal { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 4px; padding: 24px; width: 100%; max-width: 440px; max-height: 80vh; overflow: auto; }
+.modal { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 4px; padding: 20px 24px 24px; width: 100%; max-width: 460px; max-height: 82vh; overflow: auto; }
 .mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .mhead h3 { margin: 0; font-size: 18px; }
 .mclose {
@@ -117,10 +128,7 @@ body {
   font-size: 22px; line-height: 1; padding: 2px 10px; font-family: "Segoe UI", sans-serif;
 }
 .mclose:hover { color: var(--err); }
-.modal h3 { margin: 0 0 6px; font-size: 18px; }
-.modal .sub { font-size: 12px; color: var(--ink-faint); letter-spacing: 1px; margin-bottom: 14px; }
-.modal .sec { border-top: 1px solid var(--line-soft); margin-top: 16px; padding-top: 16px; }
-.modal .sec-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.modal .sub { font-size: 12px; color: var(--ink-faint); letter-spacing: 1px; margin-bottom: 6px; }
 .modal textarea {
   width: 100%; height: 90px; font: 12px Consolas, monospace; color: var(--ink);
   border: 1px solid var(--line-soft); border-radius: 3px; padding: 8px; resize: vertical; background: #fffdf8;
@@ -130,17 +138,27 @@ body {
   border: 1px solid var(--line-soft); border-radius: 3px; padding: 9px 10px; background: #fffdf8; outline: none;
 }
 .modal input.minput:focus { border-color: var(--accent); }
-.modal .btnrow { margin-top: 12px; display: flex; gap: 10px; }
+.modal .btnrow { margin-top: 14px; display: flex; gap: 10px; align-items: center; }
 .modal button.mbtn {
   border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer;
   font: 13px Georgia, "STSong", "SimSun", serif; letter-spacing: 4px; padding: 8px 20px; border-radius: 3px;
 }
 .modal button.mbtn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--line-soft); }
+.modal button.mbtn.danger { background: var(--err); border-color: var(--err); color: #fff8ef; }
 .modal .msg { font-size: 12px; margin-top: 10px; }
 .modal .msg.ok { color: var(--ok); }
 .modal .msg.err { color: var(--err); }
-.qrbox { text-align: center; margin-top: 10px; }
+.qrbox { text-align: center; margin-top: 12px; }
 .qrbox svg { width: 200px; height: 200px; }
+.acct { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line-faint); }
+.acct:last-of-type { border-bottom: none; }
+.acct .bulb { width: 11px; height: 11px; }
+.acct.ok .bulb { background: var(--ok); box-shadow: 0 0 6px rgba(77, 124, 15, .55); }
+.acct .ainfo { flex: 1; min-width: 0; }
+.acct .ainfo b { font-size: 14px; display: block; }
+.acct .ainfo small { font-size: 12px; color: var(--ink-faint); }
+.acct .mbtn { flex-shrink: 0; }
+.cf-text { font-size: 14px; padding: 10px 0 4px; }
 
 /* toast */
 #toast {
@@ -152,6 +170,24 @@ body {
 #toast.show { opacity: .95; }
 #toast.ok { background: var(--ok); }
 #toast.err { background: var(--err); }
+
+/* 窄屏自适应 */
+@media (max-width: 720px) {
+  .masthead { flex-wrap: wrap; row-gap: 6px; }
+  .net { width: 100%; }
+  .lamp { padding: 5px 8px; }
+  .hero h1 { letter-spacing: 6px; }
+  .searchline { flex-direction: column; align-items: stretch; gap: 10px; }
+  .searchline button { padding: 11px 0; text-align: center; letter-spacing: 6px; }
+  #stage.show { flex-direction: column; }
+  .poster { width: 100%; height: 52vw; max-height: 320px; }
+  .qrow { flex-wrap: wrap; row-gap: 10px; }
+  .qrow .qname { flex: 1 1 100%; white-space: normal; }
+  .qrow .qtrack { flex: 1; width: auto; }
+  .qrow .qnum { min-width: 72px; }
+  .qrow .qops { margin-left: auto; }
+  .wrap { padding: 16px 16px 48px; }
+}
 </style>
 </head>
 <body>
@@ -160,11 +196,10 @@ body {
     <div class="brand serif">BOLIU 捕流</div>
     <div class="sp"></div>
     <div class="net">
-      <span id="net-bili"><i class="live"></i>哔哩哔哩</span>
-      <span id="net-yt"><i class="live"></i>YouTube</span>
-      <span id="net-status"><i class="live"></i>网络</span>
-      <a id="lnk-login">登录管理</a>
-      <a id="lnk-dir">下载目录</a>
+      <button class="lamp" id="lamp-bili" title="检测中…"><i class="bulb"></i>哔哩哔哩</button>
+      <button class="lamp" id="lamp-yt" title="检测中…"><i class="bulb"></i>YouTube</button>
+      <button class="mlink" id="lnk-login">登录管理</button>
+      <button class="mlink" id="lnk-dir">下载目录</button>
     </div>
   </div>
 
@@ -180,7 +215,10 @@ body {
   <hr class="rule">
 
   <div id="stage">
-    <div class="poster" id="poster"><span class="pmark">▶</span></div>
+    <div class="poster" id="poster">
+      <span class="pmark">▶</span>
+      <img id="thumb" referrerpolicy="no-referrer" alt="封面">
+    </div>
     <div class="vinfo">
       <div class="vtitle serif" id="v-title"></div>
       <div class="vmeta" id="v-meta"></div>
@@ -217,24 +255,27 @@ body {
       <h3 class="serif">登录管理</h3>
       <button class="mclose" id="btn-close" title="关闭">×</button>
     </div>
-    <div class="sub">登录状态保存在本地 data 目录，仅用于解锁清晰度与受限内容</div>
-    <div class="sec">
-      <div class="sec-title">哔哩哔哩 · 扫码登录 <i class="live" id="dot-bili"></i></div>
-      <div class="btnrow">
-        <button class="mbtn ghost" id="btn-qr">生成二维码</button>
-        <button class="mbtn ghost" id="btn-logout-bili" style="display:none">退出登录</button>
-      </div>
-      <div class="qrbox" id="qrbox"></div>
-      <div class="msg" id="qr-msg"></div>
+    <div class="sub">登录状态保存在本地，仅用于解锁清晰度与受限内容</div>
+
+    <div class="acct" id="acct-bili">
+      <i class="bulb"></i>
+      <div class="ainfo"><b>哔哩哔哩</b><small id="bili-state">检测中…</small></div>
+      <button class="mbtn ghost" id="btn-bili-action">扫码登录</button>
     </div>
-    <div class="sec">
-      <div class="sec-title">YouTube · cookies 导入 <i class="live" id="dot-yt"></i></div>
+    <div id="bili-qr-area" hidden>
+      <div class="qrbox" id="qrbox"></div>
+      <div class="msg" id="qr-msg" style="text-align:center"></div>
+    </div>
+
+    <div class="acct" id="acct-yt">
+      <i class="bulb"></i>
+      <div class="ainfo"><b>YouTube</b><small id="yt-state">检测中…</small></div>
+      <button class="mbtn ghost" id="btn-yt-action">导入 cookies</button>
+    </div>
+    <div id="yt-area" hidden style="margin-top:14px">
       <div class="sub">浏览器安装 Get cookies.txt 类扩展，在 youtube.com 页面导出 Netscape 格式后粘贴：</div>
       <textarea id="yt-text" placeholder="# Netscape HTTP Cookie File ..."></textarea>
-      <div class="btnrow">
-        <button class="mbtn ghost" id="btn-yt">导入 cookies</button>
-        <button class="mbtn ghost" id="btn-logout-yt" style="display:none">退出登录</button>
-      </div>
+      <div class="btnrow"><button class="mbtn ghost" id="btn-yt">导入 cookies</button></div>
       <div class="msg" id="yt-msg"></div>
     </div>
   </div>
@@ -253,6 +294,36 @@ body {
       <button class="mbtn ghost" id="btn-save-cancel">取 消</button>
     </div>
     <div class="msg" id="save-msg"></div>
+  </div>
+</div>
+
+<div class="mask" id="mask-dir">
+  <div class="modal">
+    <div class="mhead">
+      <h3 class="serif">下载目录</h3>
+      <button class="mclose" id="dir-x" title="关闭">×</button>
+    </div>
+    <div class="sub">下载的视频会保存到这个文件夹</div>
+    <input class="minput" id="dir-input">
+    <div class="btnrow">
+      <button class="mbtn" id="dir-ok">保 存</button>
+      <button class="mbtn ghost" id="dir-cancel">取 消</button>
+    </div>
+    <div class="msg" id="dir-msg"></div>
+  </div>
+</div>
+
+<div class="mask" id="mask-confirm">
+  <div class="modal">
+    <div class="mhead">
+      <h3 class="serif" id="cf-title">确认</h3>
+      <button class="mclose" id="cf-x" title="关闭">×</button>
+    </div>
+    <div class="cf-text" id="cf-text"></div>
+    <div class="btnrow">
+      <button class="mbtn" id="cf-ok">确 认</button>
+      <button class="mbtn ghost" id="cf-cancel">取 消</button>
+    </div>
   </div>
 </div>
 
@@ -284,22 +355,46 @@ async function api(path, opts = {}) {
   return data;
 }
 
-/* ---------- 刊头状态 ---------- */
-function setLive(el, on, off) {
-  const dot = el.querySelector(".live");
-  dot.className = "live" + (on ? " on" : (off ? " off" : ""));
+/* ---------- 自制确认弹层（嵌入式浏览器禁用原生 confirm/prompt） ---------- */
+let cfResolve = null;
+function askConfirm(text, opts = {}) {
+  $("cf-text").textContent = text;
+  $("cf-title").textContent = opts.title || "确认";
+  const ok = $("cf-ok");
+  ok.textContent = opts.okText || "确 认";
+  ok.className = "mbtn" + (opts.danger ? " danger" : "");
+  $("mask-confirm").classList.add("show");
+  return new Promise((resolve) => { cfResolve = resolve; });
 }
+function settleConfirm(v) {
+  $("mask-confirm").classList.remove("show");
+  if (cfResolve) { cfResolve(v); cfResolve = null; }
+}
+$("cf-ok").onclick = () => settleConfirm(true);
+$("cf-cancel").onclick = () => settleConfirm(false);
+$("cf-x").onclick = () => settleConfirm(false);
+
+/* ---------- 刊头：登录 + 网络 ---------- */
+let authState = { bilibili: false, youtube: false };
 
 async function refreshAuth() {
   try {
-    const s = await api("/auth/status");
-    setLive($("net-bili"), s.bilibili, false);
-    setLive($("net-yt"), s.youtube, false);
-    $("dot-bili").className = "live" + (s.bilibili ? " on" : "");
-    $("dot-yt").className = "live" + (s.youtube ? " on" : "");
-    $("btn-logout-bili").style.display = s.bilibili ? "" : "none";
-    $("btn-logout-yt").style.display = s.youtube ? "" : "none";
+    authState = await api("/auth/status");
+    renderAcct();
   } catch (e) { /* 服务未就绪时忽略 */ }
+}
+
+function renderAcct() {
+  $("acct-bili").className = "acct" + (authState.bilibili ? " ok" : "");
+  $("acct-yt").className = "acct" + (authState.youtube ? " ok" : "");
+  $("bili-state").textContent = authState.bilibili ? "已登录 · 高清晰度已解锁" : "未登录 · 480P 封顶";
+  $("yt-state").textContent = authState.youtube ? "已登录 · 受限内容已解锁" : "未登录 · 普通视频可直接下载";
+  $("btn-bili-action").textContent = authState.bilibili ? "退出登录" : "扫码登录";
+  $("btn-yt-action").textContent = authState.youtube ? "退出登录" : "导入 cookies";
+  $("btn-bili-action").classList.toggle("danger", authState.bilibili);
+  $("btn-yt-action").classList.toggle("danger", authState.youtube);
+  $("bili-qr-area").hidden = authState.bilibili;
+  $("yt-area").hidden = authState.youtube;
 }
 
 async function doLogout(path, okText) {
@@ -315,10 +410,13 @@ async function doLogout(path, okText) {
 async function refreshNet() {
   try {
     const n = await api("/net/status");
-    setLive($("net-status"), n.youtube.ok, !n.youtube.ok);
-    $("net-status").title = n.youtube.ok
-      ? `YouTube 通 · ${n.youtube.via === "proxy" ? "系统代理 " + n.proxy.server : "直连"} · ${n.youtube.latency_ms}ms`
-      : `YouTube 不通（${n.youtube.error || "超时"}）`;
+    const lb = $("lamp-bili"), ly = $("lamp-yt");
+    lb.className = "lamp " + (n.bilibili.ok ? "ok" : "err");
+    lb.title = n.bilibili.ok ? `B站可达 · ${n.bilibili.latency_ms}ms（点击重测）` : `B站不可达：${n.bilibili.error || ""}（点击重测）`;
+    ly.className = "lamp " + (n.youtube.ok ? "ok" : "err");
+    ly.title = n.youtube.ok
+      ? `YouTube 可达 · ${n.youtube.via === "proxy" ? "系统代理 " + n.proxy.server : "直连"} · ${n.youtube.latency_ms}ms（点击重测）`
+      : `YouTube 不可达：${n.youtube.error || "超时"}（点击重测）`;
   } catch (e) { /* ignore */ }
 }
 
@@ -360,11 +458,13 @@ function fmtTime(ts) {
 
 function renderParse() {
   $("stage").classList.add("show");
-  const poster = $("poster");
+  const img = $("thumb");
+  img.style.display = "none";
+  $("poster").style.backgroundImage = "";
   if (parsed.thumbnail) {
-    poster.style.backgroundImage = `url("${parsed.thumbnail}")`;
-  } else {
-    poster.style.backgroundImage = "";
+    img.onload = () => { img.style.display = "block"; };
+    img.onerror = () => { img.style.display = "none"; };
+    img.src = parsed.thumbnail;
   }
   $("v-title").textContent = parsed.title || "(未知标题)";
   $("v-meta").textContent =
@@ -393,12 +493,9 @@ function renderParse() {
     if (i === 0) { selQual = q; $("dl-size").textContent = q.size ? fmtSize(q.size) : ""; }
     box.appendChild(el);
   });
-  const hint = $("dl-hint");
-  if (hint) {
-    hint.textContent = isBili && !parsed.logged_in
-      ? "哔哩哔哩未登录仅 480P 及以下可直接下载，登录后解锁 1080P / 4K / 杜比"
-      : "";
-  }
+  $("dl-hint").textContent = isBili && !parsed.logged_in
+    ? "哔哩哔哩未登录仅 480P 及以下可直接下载，登录后解锁 1080P / 4K / 杜比"
+    : "";
 }
 
 async function startDownload() {
@@ -514,16 +611,18 @@ function renderHistory(entries) {
     };
     bind("reveal", () => histAction(`/history/${e.id}/reveal`, "已打开所在文件夹"));
     bind("save", () => openSaveAs(e));
-    bind("delfile", () => {
-      if (!confirm("删除磁盘上的文件，并移除这条记录？")) return;
-      histAction(`/history/${e.id}/delete-file`, "文件已删除", "POST");
+    bind("delfile", async () => {
+      if (await askConfirm("删除磁盘上的文件，并移除这条记录？", { danger: true, okText: "删除" })) {
+        histAction(`/history/${e.id}/delete-file`, "文件已删除");
+      }
     });
-    bind("delrec", () => {
-      if (!confirm("仅移除这条记录（文件保留）？")) return;
-      fetch(`/api/history/${e.id}`, { method: "DELETE" })
-        .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-        .then(() => { toast("记录已移除", "ok"); loadHistory(); })
-        .catch(err => toast(err.message, "err"));
+    bind("delrec", async () => {
+      if (await askConfirm("仅移除这条记录？（磁盘文件保留）", { okText: "移除" })) {
+        fetch(`/api/history/${e.id}`, { method: "DELETE" })
+          .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          .then(() => { toast("记录已移除", "ok"); loadHistory(); })
+          .catch(err => toast(err.message, "err"));
+      }
     });
     box.appendChild(div);
   });
@@ -540,10 +639,11 @@ async function histAction(path, okText, method) {
 }
 
 async function clearHistory(withFiles) {
-  const msg = withFiles
-    ? "清空全部记录，并删除已下载的视频文件？此操作不可恢复。"
-    : "清空全部下载记录？（磁盘文件保留）";
-  if (!confirm(msg)) return;
+  const ok = await askConfirm(
+    withFiles ? "清空全部记录，并删除已下载的视频文件？此操作不可恢复。" : "清空全部下载记录？（磁盘文件保留）",
+    { danger: withFiles, okText: withFiles ? "全部删除" : "清空" },
+  );
+  if (!ok) return;
   try {
     const r = await api("/history/clear", { method: "POST", body: { delete_files: withFiles } });
     toast(`已清空 ${r.removed} 条记录`, "ok");
@@ -580,18 +680,40 @@ async function doSaveAs() {
   }
 }
 
+/* ---------- 下载目录 ---------- */
+async function openDirModal() {
+  const cur = (await api("/config").catch(() => ({ download_dir: "" }))).download_dir;
+  $("dir-input").value = cur;
+  $("dir-msg").textContent = "";
+  $("mask-dir").classList.add("show");
+}
+
+async function saveDir() {
+  const dir = $("dir-input").value.trim();
+  if (!dir) { $("dir-msg").textContent = "请填写目录"; $("dir-msg").className = "msg err"; return; }
+  try {
+    await api("/config", { method: "POST", body: { download_dir: dir } });
+    toast("下载目录已更新", "ok");
+    $("mask-dir").classList.remove("show");
+  } catch (e) {
+    $("dir-msg").textContent = e.message;
+    $("dir-msg").className = "msg err";
+  }
+}
+
 /* ---------- 登录弹层 ---------- */
 let qrTimer = null;
 
 function openModal() {
   $("mask").classList.add("show");
   refreshAuth();
+  if (!authState.bilibili) genQR();  // 打开即出码，少一次点击
 }
 
 async function genQR() {
   $("qrbox").innerHTML = "";
   $("qr-msg").textContent = "";
-  $("btn-qr").disabled = true;
+  $("btn-bili-action").disabled = true;
   if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
   try {
     const r = await api("/auth/bilibili/qrcode", { method: "POST" });
@@ -610,7 +732,8 @@ async function genQR() {
           $("qr-msg").textContent = "已扫码，请在手机上确认";
         } else if (p.status === "expired") {
           clearInterval(qrTimer); qrTimer = null;
-          $("qr-msg").textContent = "二维码已过期，请重新生成";
+          $("qr-msg").textContent = "二维码已过期，请重新扫码";
+          $("btn-bili-action").textContent = "刷新二维码";
         }
       } catch (e) { /* 网络抖动忽略 */ }
     }, 2000);
@@ -618,7 +741,7 @@ async function genQR() {
     $("qr-msg").textContent = e.message;
     $("qr-msg").className = "msg err";
   } finally {
-    $("btn-qr").disabled = false;
+    $("btn-bili-action").disabled = false;
   }
 }
 
@@ -635,26 +758,22 @@ async function importYT() {
   }
 }
 
-async function editDir() {
-  const cur = (await api("/config").catch(() => ({ download_dir: "" }))).download_dir;
-  const next = prompt("下载目录：", cur);
-  if (!next || next === cur) return;
-  try {
-    await api("/config", { method: "POST", body: { download_dir: next } });
-    toast("下载目录已更新", "ok");
-  } catch (e) {
-    toast("保存失败：" + e.message, "err");
-  }
-}
-
 /* ---------- 事件绑定 ---------- */
 $("btn-parse").onclick = doParse;
 $("url").addEventListener("keydown", e => { if (e.key === "Enter") doParse(); });
 $("btn-dl").onclick = startDownload;
 $("lnk-login").onclick = openModal;
-$("lnk-dir").onclick = editDir;
-$("net-status").onclick = refreshNet;
-$("btn-qr").onclick = genQR;
+$("lnk-dir").onclick = openDirModal;
+$("lamp-bili").onclick = refreshNet;
+$("lamp-yt").onclick = refreshNet;
+$("btn-bili-action").onclick = () => {
+  if (authState.bilibili) doLogout("/auth/bilibili/logout", "已退出哔哩哔哩登录");
+  else genQR();
+};
+$("btn-yt-action").onclick = () => {
+  if (authState.youtube) doLogout("/auth/youtube/logout", "已退出 YouTube 登录");
+  else { $("yt-area").hidden = false; $("yt-text").focus(); }
+};
 $("btn-yt").onclick = importYT;
 $("btn-close").onclick = () => {
   $("mask").classList.remove("show");
@@ -663,8 +782,9 @@ $("btn-close").onclick = () => {
 $("btn-save-go").onclick = doSaveAs;
 $("btn-save-cancel").onclick = () => $("mask-save").classList.remove("show");
 $("btn-save-x").onclick = () => $("mask-save").classList.remove("show");
-$("btn-logout-bili").onclick = () => doLogout("/auth/bilibili/logout", "已退出哔哩哔哩登录");
-$("btn-logout-yt").onclick = () => doLogout("/auth/youtube/logout", "已退出 YouTube 登录");
+$("dir-ok").onclick = saveDir;
+$("dir-cancel").onclick = () => $("mask-dir").classList.remove("show");
+$("dir-x").onclick = () => $("mask-dir").classList.remove("show");
 $("lnk-clear").onclick = () => clearHistory(false);
 $("lnk-clear-files").onclick = () => clearHistory(true);
 
