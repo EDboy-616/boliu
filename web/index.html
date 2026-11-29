@@ -6,193 +6,238 @@
 <title>boliu 捕流</title>
 <style>
 :root {
-  --bg: #f5f6f8;
-  --card: #ffffff;
-  --text: #1f2328;
-  --muted: #6b7280;
-  --accent: #2563eb;
-  --accent-weak: #dbeafe;
-  --ok: #16a34a;
-  --warn: #d97706;
-  --err: #dc2626;
-  --line: #e5e7eb;
+  --ink: #2d2317;
+  --ink-soft: #6b5d49;
+  --ink-faint: #a89980;
+  --paper: #fbf7f0;
+  --line-strong: #2d2317;
+  --line-soft: #e6dac4;
+  --line-faint: #ede3d0;
+  --accent: #c2410c;
+  --ok: #4d7c0f;
+  --err: #b91c1c;
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
+  margin: 0; background: var(--paper); color: var(--ink);
   font: 14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif;
 }
-.wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+.serif { font-family: Georgia, "STSong", "SimSun", serif; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 26px 40px 60px; }
 
-/* 顶栏 */
-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-header h1 { font-size: 20px; margin: 0; }
-header h1 .sub { font-size: 12px; color: var(--muted); font-weight: normal; margin-left: 8px; }
-.spacer { flex: 1; }
-.badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px; border-radius: 999px;
-  background: var(--card); border: 1px solid var(--line);
-  font-size: 12px; cursor: pointer; user-select: none;
-}
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; }
-.dot.on { background: var(--ok); }
-.dot.err { background: var(--err); }
+/* 刊头 */
+.masthead { display: flex; align-items: baseline; gap: 18px; border-bottom: 2px solid var(--line-strong); padding-bottom: 12px; }
+.masthead .brand { font-size: 15px; letter-spacing: 6px; font-weight: 700; }
+.masthead .sp { flex: 1; }
+.masthead .net { font-size: 12px; color: var(--ink-faint); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+.masthead .net .live { width: 6px; height: 6px; border-radius: 50%; background: #c9b795; display: inline-block; margin-right: 5px; vertical-align: 1px; }
+.masthead .net .live.on { background: var(--ok); }
+.masthead .net .live.off { background: var(--err); }
+.masthead .net a { color: var(--ink-faint); text-decoration: none; border-bottom: 1px dotted var(--ink-faint); cursor: pointer; }
+.masthead .net a:hover { color: var(--accent); }
 
-/* 输入区 */
-.input-row { display: flex; gap: 8px; }
-.input-row input {
-  flex: 1; padding: 10px 12px; font-size: 14px;
-  border: 1px solid var(--line); border-radius: 8px; outline: none;
-  background: var(--card);
+/* 刊名 + 输入 */
+.hero { text-align: center; padding: 40px 0 26px; }
+.hero h1 { font-size: 56px; margin: 0 0 6px; letter-spacing: 14px; font-weight: 700; }
+.hero p { margin: 0 0 26px; font-size: 13px; color: var(--ink-faint); letter-spacing: 3px; }
+.searchline { max-width: 640px; margin: 0 auto; display: flex; align-items: flex-end; gap: 18px; }
+.searchline input {
+  flex: 1; background: transparent; border: none; border-bottom: 1px solid #c9b795;
+  font: 17px Georgia, "STSong", "SimSun", serif; color: var(--ink); padding: 8px 2px; outline: none;
 }
-.input-row input:focus { border-color: var(--accent); }
-button {
-  padding: 10px 18px; font-size: 14px; border: none; border-radius: 8px;
-  background: var(--accent); color: #fff; cursor: pointer;
+.searchline input:focus { border-bottom-color: var(--accent); }
+.searchline button {
+  background: transparent; border: none; cursor: pointer; color: var(--accent);
+  font: 700 16px Georgia, "STSong", "SimSun", serif; letter-spacing: 8px; padding: 8px 0 9px 8px;
 }
-button:disabled { opacity: .55; cursor: not-allowed; }
-button.ghost {
-  background: var(--card); color: var(--accent);
-  border: 1px solid var(--line);
-}
+.searchline button:disabled { opacity: .45; cursor: not-allowed; }
 
-/* 卡片 */
-.card {
-  background: var(--card); border: 1px solid var(--line);
-  border-radius: 10px; padding: 16px; margin-top: 14px;
+/* 解析结果 */
+.rule { border: none; border-top: 1px solid var(--line-soft); margin: 28px 0 0; }
+#stage { display: none; gap: 36px; padding-top: 32px; align-items: flex-start; }
+#stage.show { display: flex; }
+.poster {
+  width: 320px; height: 200px; flex-shrink: 0; border-radius: 3px;
+  background: linear-gradient(140deg, #e8b98a 0%, #b45309 62%, #7c2d12 100%);
+  background-size: cover; background-position: center;
+  display: flex; align-items: center; justify-content: center; color: #fff8ef;
 }
-.video-head { display: flex; gap: 14px; }
-.video-head img {
-  width: 200px; border-radius: 6px; object-fit: cover;
-  background: #eee; flex-shrink: 0;
-}
-.video-meta { min-width: 0; }
-.video-meta .t { font-size: 15px; font-weight: 600; word-break: break-all; }
-.video-meta .u { color: var(--muted); font-size: 12px; margin-top: 4px; }
-
-/* 清晰度选项 */
-.quals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.poster .pmark { font-size: 42px; opacity: .9; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.vinfo { flex: 1; min-width: 0; }
+.vinfo .vtitle { font-size: 22px; line-height: 1.45; margin: 2px 0 8px; font-weight: 700; }
+.vinfo .vmeta { font-size: 12px; color: var(--ink-faint); letter-spacing: 2px; margin-bottom: 22px; }
+.quals { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; }
 .qual {
-  padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
-  background: var(--card); cursor: pointer; font-size: 13px; user-select: none;
+  cursor: pointer; user-select: none; font-size: 20px; color: var(--ink-faint);
+  padding: 2px 1px 6px; border-bottom: 2px solid transparent;
 }
-.qual.sel { border-color: var(--accent); background: var(--accent-weak); color: var(--accent); font-weight: 600; }
-.qual .sz { color: var(--muted); font-size: 11px; margin-left: 4px; }
-
-.dl-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
-.hint { color: var(--muted); font-size: 12px; }
-
-/* 任务列表 */
-.task { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
-.task:first-child { border-top: none; padding-top: 0; margin-top: 0; }
-.task .row1 { display: flex; align-items: center; gap: 10px; }
-.task .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; color: #fff; flex-shrink: 0; }
-.chip.queued, .chip.cancelled { background: #9ca3af; }
-.chip.downloading { background: var(--accent); }
-.chip.merging, .chip.syncing { background: var(--warn); }
-.chip.done { background: var(--ok); }
-.chip.error { background: var(--err); }
-.bar { height: 6px; background: #eceef1; border-radius: 999px; margin-top: 8px; overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s; }
-.task.done .bar i { background: var(--ok); }
-.task .row2 { display: flex; gap: 12px; color: var(--muted); font-size: 12px; margin-top: 6px; align-items: center; }
-.task .row2 .grow { flex: 1; }
-.mini {
-  font-size: 12px; padding: 3px 10px; border-radius: 6px;
-  background: var(--card); border: 1px solid var(--line); color: var(--err); cursor: pointer;
+.qual small { font-size: 11px; letter-spacing: 0; margin-left: 6px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+.qual.sel { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
+.qual.sel small { color: var(--accent); }
+.dlnote { margin-top: 20px; font-size: 13px; color: var(--ink-soft); letter-spacing: 1px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.dlnote .dlbtn {
+  border: none; background: transparent; cursor: pointer; color: var(--accent);
+  font: 700 15px Georgia, "STSong", "SimSun", serif; letter-spacing: 2px; padding: 0;
+  border-bottom: 1px solid var(--accent);
 }
-.task .err { color: var(--err); font-size: 12px; margin-top: 6px; word-break: break-all; }
-.task .file { color: var(--muted); font-size: 11px; margin-top: 4px; word-break: break-all; }
+.dlnote .dlbtn:disabled { opacity: .45; cursor: not-allowed; }
+.dlnote .hint { color: var(--ink-faint); }
+
+/* 队列 / 历史 */
+.section { padding-top: 36px; }
+.qlabel { font-size: 11px; letter-spacing: 6px; color: var(--ink-faint); margin-bottom: 14px; display: flex; align-items: baseline; gap: 16px; }
+.qlabel .ops { margin-left: auto; letter-spacing: 1px; }
+.qlabel .ops a { color: var(--ink-faint); text-decoration: none; border-bottom: 1px dotted var(--ink-faint); cursor: pointer; margin-left: 12px; }
+.qlabel .ops a:hover { color: var(--accent); }
+.qrow { display: flex; align-items: center; gap: 22px; padding: 15px 0; border-bottom: 1px solid var(--line-faint); }
+.qrow:last-child { border-bottom: none; }
+.qrow .qname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+.qrow .qname small { font-size: 11px; color: var(--ink-faint); margin-left: 10px; letter-spacing: 1px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+.qrow .qname .errmsg { display: block; color: var(--err); font-size: 12px; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; white-space: normal; margin-top: 2px; }
+.qrow .qtrack { width: 170px; height: 2px; background: var(--line-soft); position: relative; flex-shrink: 0; }
+.qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transition: width .4s; }
+.qrow .qnum { font-size: 22px; font-weight: 700; min-width: 88px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.qrow .qnum small { font-size: 11px; color: var(--ink-faint); display: block; letter-spacing: 1px; font-weight: 400; }
+.qrow.done .qname { color: var(--ink-soft); }
+.qrow.done .qnum { color: var(--ok); }
+.qrow .qops { flex-shrink: 0; display: flex; gap: 12px; }
+.qrow .qops a { color: var(--ink-faint); text-decoration: none; font-size: 12px; border-bottom: 1px dotted var(--ink-faint); cursor: pointer; }
+.qrow .qops a:hover { color: var(--accent); }
+.qrow .qops a.danger:hover { color: var(--err); }
+.empty { color: var(--ink-faint); font-size: 12px; letter-spacing: 2px; padding: 10px 0; }
 
 /* 弹层 */
-.mask {
-  display: none; position: fixed; inset: 0;
-  background: rgba(15, 23, 42, .35); z-index: 10;
-  align-items: flex-start; justify-content: center; padding: 60px 16px;
-}
+.mask { display: none; position: fixed; inset: 0; background: rgba(45,35,23,.35); z-index: 10; align-items: flex-start; justify-content: center; padding: 60px 16px; }
 .mask.show { display: flex; }
-.modal {
-  background: var(--card); border-radius: 12px; padding: 20px;
-  width: 100%; max-width: 420px; max-height: 80vh; overflow: auto;
-}
-.modal h3 { margin: 0 0 12px; font-size: 16px; }
-.modal .sec { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
-.modal .sec:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
+.modal { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 4px; padding: 24px; width: 100%; max-width: 440px; max-height: 80vh; overflow: auto; }
+.modal h3 { margin: 0 0 6px; font-size: 18px; }
+.modal .sub { font-size: 12px; color: var(--ink-faint); letter-spacing: 1px; margin-bottom: 14px; }
+.modal .sec { border-top: 1px solid var(--line-soft); margin-top: 16px; padding-top: 16px; }
+.modal .sec-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
 .modal textarea {
-  width: 100%; height: 90px; font-size: 12px; font-family: Consolas, monospace;
-  border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical;
+  width: 100%; height: 90px; font: 12px Consolas, monospace; color: var(--ink);
+  border: 1px solid var(--line-soft); border-radius: 3px; padding: 8px; resize: vertical; background: #fffdf8;
 }
-.modal .qrbox { text-align: center; }
-.modal .qrbox svg { width: 200px; height: 200px; }
-.modal .close-row { text-align: right; margin-top: 16px; }
-.msg { font-size: 12px; margin-top: 8px; }
-.msg.ok { color: var(--ok); }
-.msg.err { color: var(--err); }
-.sec-title { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.modal input.minput {
+  width: 100%; font: 14px "Segoe UI", "Microsoft YaHei", sans-serif; color: var(--ink);
+  border: 1px solid var(--line-soft); border-radius: 3px; padding: 9px 10px; background: #fffdf8; outline: none;
+}
+.modal input.minput:focus { border-color: var(--accent); }
+.modal .btnrow { margin-top: 12px; display: flex; gap: 10px; }
+.modal button.mbtn {
+  border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer;
+  font: 13px Georgia, "STSong", "SimSun", serif; letter-spacing: 4px; padding: 8px 20px; border-radius: 3px;
+}
+.modal button.mbtn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--line-soft); }
+.modal .msg { font-size: 12px; margin-top: 10px; }
+.modal .msg.ok { color: var(--ok); }
+.modal .msg.err { color: var(--err); }
+.qrbox { text-align: center; margin-top: 10px; }
+.qrbox svg { width: 200px; height: 200px; }
+
+/* toast */
+#toast {
+  position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%);
+  background: var(--ink); color: var(--paper); font-size: 13px; letter-spacing: 1px;
+  padding: 10px 22px; border-radius: 3px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20;
+  max-width: 80vw; word-break: break-all;
+}
+#toast.show { opacity: .95; }
+#toast.ok { background: var(--ok); }
+#toast.err { background: var(--err); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>捕流<span class="sub">boliu · B站 / YouTube 视频下载</span></h1>
-    <div class="spacer"></div>
-    <span class="badge" id="badge-bili" title="点击管理登录"><i class="dot"></i>B站</span>
-    <span class="badge" id="badge-yt" title="点击管理登录"><i class="dot"></i>YouTube</span>
-    <span class="badge" id="badge-net" title="检测中…"><i class="dot"></i>网络</span>
-    <span class="badge" id="badge-dir" title="点击修改下载目录">📁</span>
-  </header>
-
-  <div class="input-row">
-    <input id="url" placeholder="粘贴视频链接（bilibili.com / b23.tv / youtube.com / youtu.be）" spellcheck="false">
-    <button id="btn-parse">解析</button>
+  <div class="masthead">
+    <div class="brand serif">BOLIU 捕流</div>
+    <div class="sp"></div>
+    <div class="net">
+      <span id="net-bili"><i class="live"></i>哔哩哔哩</span>
+      <span id="net-yt"><i class="live"></i>YouTube</span>
+      <span id="net-status"><i class="live"></i>网络</span>
+      <a id="lnk-login">登录管理</a>
+      <a id="lnk-dir">下载目录</a>
+    </div>
   </div>
 
-  <div class="card" id="parse-card" style="display:none">
-    <div class="video-head">
-      <img id="v-thumb" alt="">
-      <div class="video-meta">
-        <div class="t" id="v-title"></div>
-        <div class="u" id="v-up"></div>
-        <div class="quals" id="quals"></div>
+  <div class="hero">
+    <h1 class="serif">捕流</h1>
+    <p>把哔哩哔哩与 YouTube 的视频，收进你的硬盘</p>
+    <div class="searchline">
+      <input id="url" spellcheck="false" placeholder="粘贴视频链接，回车解析">
+      <button class="serif" id="btn-parse">解 析</button>
+    </div>
+  </div>
+
+  <hr class="rule">
+
+  <div id="stage">
+    <div class="poster" id="poster"><span class="pmark">▶</span></div>
+    <div class="vinfo">
+      <div class="vtitle serif" id="v-title"></div>
+      <div class="vmeta" id="v-meta"></div>
+      <div class="quals serif" id="quals"></div>
+      <div class="dlnote">
+        <button class="dlbtn" id="btn-dl">开始下载</button>
+        <span>·</span>
+        <span id="dl-size"></span>
+        <span class="hint">下载后自动校准音画同步</span>
       </div>
     </div>
-    <div class="dl-row">
-      <button id="btn-dl">下载所选清晰度</button>
-      <span class="hint" id="dl-hint"></span>
-    </div>
   </div>
 
-  <div class="card" id="tasks-card" style="display:none">
-    <div id="tasks"></div>
+  <div class="section" id="queue-sec" style="display:none">
+    <div class="qlabel">下 载 队 列</div>
+    <div id="queue"></div>
+  </div>
+
+  <div class="section">
+    <div class="qlabel">下 载 历 史
+      <span class="ops">
+        <a id="lnk-clear">清空记录</a>
+        <a id="lnk-clear-files">连文件清空</a>
+      </span>
+    </div>
+    <div id="history"></div>
   </div>
 </div>
 
 <div class="mask" id="mask">
   <div class="modal">
-    <h3>登录管理</h3>
-
+    <h3 class="serif">登录管理</h3>
+    <div class="sub">登录状态保存在本地 data 目录，仅用于解锁清晰度与受限内容</div>
     <div class="sec">
-      <div class="sec-title">哔哩哔哩 · 扫码登录 <i class="dot" id="dot-bili"></i></div>
-      <button class="ghost" id="btn-qr" style="margin-top:10px">生成二维码</button>
+      <div class="sec-title">哔哩哔哩 · 扫码登录 <i class="live" id="dot-bili"></i></div>
+      <button class="mbtn ghost" id="btn-qr">生成二维码</button>
       <div class="qrbox" id="qrbox"></div>
       <div class="msg" id="qr-msg"></div>
     </div>
-
     <div class="sec">
-      <div class="sec-title">YouTube · cookies 导入 <i class="dot" id="dot-yt"></i></div>
-      <div class="hint">浏览器安装 “Get cookies.txt” 类扩展，在 youtube.com 页面导出 Netscape 格式，粘贴到下面：</div>
+      <div class="sec-title">YouTube · cookies 导入 <i class="live" id="dot-yt"></i></div>
+      <div class="sub">浏览器安装 Get cookies.txt 类扩展，在 youtube.com 页面导出 Netscape 格式后粘贴：</div>
       <textarea id="yt-text" placeholder="# Netscape HTTP Cookie File ..."></textarea>
-      <div style="margin-top:8px"><button class="ghost" id="btn-yt">导入 cookies</button></div>
+      <div class="btnrow"><button class="mbtn ghost" id="btn-yt">导入 cookies</button></div>
       <div class="msg" id="yt-msg"></div>
     </div>
-
-    <div class="close-row"><button class="ghost" id="btn-close">关闭</button></div>
+    <div class="btnrow"><button class="mbtn ghost" id="btn-close">关 闭</button></div>
   </div>
 </div>
+
+<div class="mask" id="mask-save">
+  <div class="modal">
+    <h3 class="serif">另存为</h3>
+    <div class="sub" id="save-title"></div>
+    <input class="minput" id="save-dir" placeholder="目标目录（不存在会自动创建）">
+    <div class="btnrow">
+      <button class="mbtn" id="btn-save-go">复 制</button>
+      <button class="mbtn ghost" id="btn-save-cancel">取 消</button>
+    </div>
+    <div class="msg" id="save-msg"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -200,10 +245,19 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
 ));
 
+let toastTimer = null;
+function toast(text, cls) {
+  const t = $("toast");
+  t.textContent = text;
+  t.className = "show " + (cls || "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ""; }, 2600);
+}
+
 async function api(path, opts = {}) {
   const resp = await fetch("/api" + path, {
+    method: opts.method || "GET",
     headers: { "Content-Type": "application/json" },
-    ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const data = await resp.json().catch(() => ({}));
@@ -211,35 +265,30 @@ async function api(path, opts = {}) {
   return data;
 }
 
-/* ---------- 登录状态徽标 ---------- */
+/* ---------- 刊头状态 ---------- */
+function setLive(el, on, off) {
+  const dot = el.querySelector(".live");
+  dot.className = "live" + (on ? " on" : (off ? " off" : ""));
+}
+
 async function refreshAuth() {
   try {
     const s = await api("/auth/status");
-    $("badge-bili").querySelector(".dot").classList.toggle("on", s.bilibili);
-    $("badge-yt").querySelector(".dot").classList.toggle("on", s.youtube);
-    $("dot-bili").classList.toggle("on", s.bilibili);
-    $("dot-yt").classList.toggle("on", s.youtube);
+    setLive($("net-bili"), s.bilibili, false);
+    setLive($("net-yt"), s.youtube, false);
+    $("dot-bili").className = "live" + (s.bilibili ? " on" : "");
+    $("dot-yt").className = "live" + (s.youtube ? " on" : "");
   } catch (e) { /* 服务未就绪时忽略 */ }
 }
 
-/* ---------- 网络状态 ---------- */
 async function refreshNet() {
-  const dot = $("badge-net").querySelector(".dot");
-  dot.className = "dot";
   try {
     const n = await api("/net/status");
-    if (n.youtube.ok) {
-      dot.classList.add("on");
-      $("badge-net").title = `YouTube 通 · ${n.youtube.via === "proxy" ? "系统代理 " + n.proxy.server : "直连"} · ${n.youtube.latency_ms}ms（点击重测）`
-        + ` · B站${n.bilibili.ok ? "通" : "不通"}`;
-    } else {
-      dot.classList.add("err");
-      $("badge-net").title = `YouTube 不通（${n.youtube.error || "超时"}）· B站${n.bilibili.ok ? "通" : "不通"}（点击重测）`;
-    }
-  } catch (e) {
-    dot.classList.add("err");
-    $("badge-net").title = "检测失败：" + e.message;
-  }
+    setLive($("net-status"), n.youtube.ok, !n.youtube.ok);
+    $("net-status").title = n.youtube.ok
+      ? `YouTube 通 · ${n.youtube.via === "proxy" ? "系统代理 " + n.proxy.server : "直连"} · ${n.youtube.latency_ms}ms`
+      : `YouTube 不通（${n.youtube.error || "超时"}）`;
+  } catch (e) { /* ignore */ }
 }
 
 /* ---------- 解析 ---------- */
@@ -250,14 +299,14 @@ async function doParse() {
   const url = $("url").value.trim();
   if (!url) return;
   const btn = $("btn-parse");
-  btn.disabled = true; btn.textContent = "解析中…";
+  btn.disabled = true; btn.textContent = "解析中";
   try {
     parsed = await api("/parse", { method: "POST", body: { url } });
     renderParse();
   } catch (e) {
-    alert("解析失败：" + e.message);
+    toast("解析失败：" + e.message, "err");
   } finally {
-    btn.disabled = false; btn.textContent = "解析";
+    btn.disabled = false; btn.textContent = "解 析";
   }
 }
 
@@ -271,57 +320,81 @@ function fmtSize(n) {
   if (n > 1073741824) return (n / 1073741824).toFixed(2) + " GB";
   return Math.round(n / 1048576) + " MB";
 }
+function fmtTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  const p = (x) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 
 function renderParse() {
-  $("parse-card").style.display = "";
-  $("v-thumb").src = parsed.thumbnail || "";
+  $("stage").classList.add("show");
+  const poster = $("poster");
+  if (parsed.thumbnail) {
+    poster.style.backgroundImage = `url("${parsed.thumbnail}")`;
+  } else {
+    poster.style.backgroundImage = "";
+  }
   $("v-title").textContent = parsed.title || "(未知标题)";
-  $("v-up").textContent =
-    [parsed.uploader, parsed.duration ? fmtDur(parsed.duration) : ""].filter(Boolean).join(" · ");
+  $("v-meta").textContent =
+    [parsed.uploader, parsed.duration ? fmtDur(parsed.duration) : "",
+     parsed.extractor.includes("bili") ? "哔哩哔哩" : "YouTube"].filter(Boolean).join(" · ").toUpperCase();
   const box = $("quals");
   box.innerHTML = "";
   if (!parsed.qualities.length) {
-    box.innerHTML = '<span class="hint">未取到视频流（可能需要先登录，点右上角徽标管理）</span>';
+    box.innerHTML = '<span class="empty">未取到视频流（可能需要先登录，点右上角“登录管理”）</span>';
+    $("dl-size").textContent = "";
     return;
   }
   parsed.qualities.forEach((q, i) => {
-    const el = document.createElement("div");
+    const el = document.createElement("span");
     el.className = "qual" + (i === 0 ? " sel" : "");
-    el.innerHTML = `${esc(q.label)}${q.size ? `<span class="sz">${fmtSize(q.size)}</span>` : ""}`;
+    el.innerHTML = `${esc(q.label)}${q.size ? `<small>${fmtSize(q.size)}</small>` : ""}`;
     el.onclick = () => {
       box.querySelectorAll(".qual").forEach(x => x.classList.remove("sel"));
       el.classList.add("sel");
       selQual = q;
+      $("dl-size").textContent = q.size ? fmtSize(q.size) : "";
     };
-    if (i === 0) selQual = q;
+    if (i === 0) { selQual = q; $("dl-size").textContent = q.size ? fmtSize(q.size) : ""; }
     box.appendChild(el);
   });
 }
 
 async function startDownload() {
   if (!parsed || !selQual) return;
+  const btn = $("btn-dl");
+  btn.disabled = true;
   try {
-    await api("/downloads", { method: "POST", body: { url: parsed.webpage_url, selector: selQual.selector } });
-    $("dl-hint").textContent = "已加入队列 ↓";
+    await api("/downloads", {
+      method: "POST",
+      body: { url: parsed.webpage_url, selector: selQual.selector, quality_label: selQual.label },
+    });
+    toast("已加入下载队列", "ok");
     pollTasks();
   } catch (e) {
-    alert("提交失败：" + e.message);
+    toast("提交失败：" + e.message, "err");
+  } finally {
+    btn.disabled = false;
   }
 }
 
-/* ---------- 任务列表 ---------- */
-const STATUS_TEXT = {
-  queued: "排队中", downloading: "下载中", merging: "合并中",
-  syncing: "音画校准", done: "完成", cancelled: "已取消", error: "失败",
-};
+/* ---------- 队列 ---------- */
+const RUNNING = ["queued", "downloading", "merging", "syncing"];
+const STATUS_TEXT = { queued: "排队中", downloading: "下载中", merging: "合并中", syncing: "音画校准" };
 
-let taskTimer = null;
+let lastFinished = null;
 async function pollTasks() {
   try {
     const data = await api("/downloads");
-    renderTasks(data.tasks);
+    renderQueue(data.tasks);
+    const finished = data.tasks.filter(t => !RUNNING.includes(t.status)).length;
+    if (finished !== lastFinished) {
+      lastFinished = finished;
+      loadHistory();
+    }
   } catch (e) { /* ignore */ }
-  taskTimer = setTimeout(pollTasks, 1200);
+  setTimeout(pollTasks, 1200);
 }
 
 function fmtSpeed(n) { return n ? fmtSize(n) + "/s" : ""; }
@@ -331,44 +404,147 @@ function fmtEta(n) {
   return m ? `${m}分${s}秒` : `${s}秒`;
 }
 
-function renderTasks(tasks) {
-  const active = tasks.some(t => ["queued", "downloading", "merging", "syncing"].includes(t.status));
-  $("tasks-card").style.display = tasks.length ? "" : "none";
-  const box = $("tasks");
+function renderQueue(tasks) {
+  const running = tasks.filter(t => RUNNING.includes(t.status));
+  $("queue-sec").style.display = running.length ? "" : "none";
+  const box = $("queue");
   box.innerHTML = "";
-  tasks.forEach(t => {
+  running.forEach(t => {
     const div = document.createElement("div");
-    div.className = "task " + t.status;
-    const running = ["queued", "downloading", "merging", "syncing"].includes(t.status);
-    let row2 = `<span>${fmtSpeed(t.speed)}</span><span>${t.eta != null && t.status === "downloading" ? "剩余 " + fmtEta(t.eta) : ""}</span>`;
-    if (t.status === "done") {
-      row2 = `<span>偏差 ${(t.av_offset ?? 0).toFixed(3)}s${t.av_fixed ? " · 已校准" : " · 无需校准"}</span>`;
-    }
+    div.className = "qrow";
+    const meta = t.status === "downloading"
+      ? `${fmtSpeed(t.speed)} · 剩余 ${fmtEta(t.eta) || "—"}`
+      : STATUS_TEXT[t.status] || t.status;
     div.innerHTML = `
-      <div class="row1">
-        <span class="name">${esc(t.title || t.url)}</span>
-        <span class="chip ${t.status}">${STATUS_TEXT[t.status] || t.status}</span>
-        ${running ? `<button class="mini" data-id="${t.id}">取消</button>` : ""}
-      </div>
-      <div class="bar"><i style="width:${Math.min(100, t.percent || 0)}%"></i></div>
-      <div class="row2"><span class="grow">${row2}</span></div>
-      ${t.error ? `<div class="err">${esc(t.error)}</div>` : ""}
-      ${t.filename && t.status === "done" ? `<div class="file">${esc(t.filename)}</div>` : ""}
+      <div class="qname serif">${esc(t.title || t.url)}${t.quality_label ? `<small>${esc(t.quality_label)}</small>` : ""}</div>
+      <div class="qtrack"><i style="width:${Math.min(100, t.percent || 0)}%"></i></div>
+      <div class="qnum serif">${Math.round(t.percent || 0)}%<small>${esc(meta)}</small></div>
+      <div class="qops"><a data-act="cancel">取消</a></div>
     `;
-    const btn = div.querySelector(".mini");
-    if (btn) btn.onclick = () => api(`/downloads/${t.id}/cancel`, { method: "POST" }).catch(() => {});
+    div.querySelector('[data-act="cancel"]').onclick = () =>
+      api(`/downloads/${t.id}/cancel`, { method: "POST" }).catch(e => toast(e.message, "err"));
     box.appendChild(div);
   });
+}
+
+/* ---------- 历史 ---------- */
+const PLATFORM_TEXT = { bilibili: "哔哩哔哩", youtube: "YouTube", other: "链接" };
+
+async function loadHistory() {
+  try {
+    const data = await api("/history");
+    renderHistory(data.entries);
+  } catch (e) { /* ignore */ }
+}
+
+function renderHistory(entries) {
+  const box = $("history");
+  box.innerHTML = "";
+  if (!entries.length) {
+    box.innerHTML = '<div class="empty">暂无记录</div>';
+    return;
+  }
+  entries.forEach(e => {
+    const div = document.createElement("div");
+    div.className = "qrow" + (e.status === "done" ? " done" : "");
+    const plat = `${PLATFORM_TEXT[e.platform] || e.platform}${e.quality_label ? " · " + e.quality_label : ""}`;
+    let numHtml, trackHtml;
+    if (e.status === "done") {
+      numHtml = `${e.size ? fmtSize(e.size) : "100%"}<small>${fmtTime(e.finished)}</small>`;
+      trackHtml = '<i style="width:100%"></i>';
+    } else if (e.status === "error") {
+      numHtml = `失败<small>${fmtTime(e.finished)}</small>`;
+      trackHtml = "";
+    } else {
+      numHtml = `已取消<small>${fmtTime(e.finished)}</small>`;
+      trackHtml = "";
+    }
+    const ops = e.status === "done" && e.filename
+      ? `<a data-act="reveal">打开</a><a data-act="save">另存为</a><a data-act="delfile" class="danger">删文件</a><a data-act="delrec" class="danger">记录×</a>`
+      : `<a data-act="delrec" class="danger">记录×</a>`;
+    div.innerHTML = `
+      <div class="qname serif">${esc(e.title)}<small>${esc(plat)}</small>${e.error ? `<span class="errmsg">${esc(e.error)}</span>` : ""}</div>
+      <div class="qtrack">${trackHtml}</div>
+      <div class="qnum serif">${numHtml}</div>
+      <div class="qops">${ops}</div>
+    `;
+    const bind = (act, fn) => {
+      const el = div.querySelector(`[data-act="${act}"]`);
+      if (el) el.onclick = fn;
+    };
+    bind("reveal", () => histAction(`/history/${e.id}/reveal`, "已打开所在文件夹"));
+    bind("save", () => openSaveAs(e));
+    bind("delfile", () => {
+      if (!confirm("删除磁盘上的文件，并移除这条记录？")) return;
+      histAction(`/history/${e.id}/delete-file`, "文件已删除", "POST");
+    });
+    bind("delrec", () => {
+      if (!confirm("仅移除这条记录（文件保留）？")) return;
+      fetch(`/api/history/${e.id}`, { method: "DELETE" })
+        .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(() => { toast("记录已移除", "ok"); loadHistory(); })
+        .catch(err => toast(err.message, "err"));
+    });
+    box.appendChild(div);
+  });
+}
+
+async function histAction(path, okText, method) {
+  try {
+    await api(path, { method: method || "POST" });
+    toast(okText, "ok");
+    loadHistory();
+  } catch (e) {
+    toast(e.message, "err");
+  }
+}
+
+async function clearHistory(withFiles) {
+  const msg = withFiles
+    ? "清空全部记录，并删除已下载的视频文件？此操作不可恢复。"
+    : "清空全部下载记录？（磁盘文件保留）";
+  if (!confirm(msg)) return;
+  try {
+    const r = await api("/history/clear", { method: "POST", body: { delete_files: withFiles } });
+    toast(`已清空 ${r.removed} 条记录`, "ok");
+    loadHistory();
+  } catch (e) {
+    toast(e.message, "err");
+  }
+}
+
+/* ---------- 另存为 ---------- */
+let saveEntry = null;
+
+function openSaveAs(entry) {
+  saveEntry = entry;
+  $("save-title").textContent = entry.title || "";
+  $("save-dir").value = "";
+  $("save-msg").textContent = "";
+  $("mask-save").classList.add("show");
+}
+
+async function doSaveAs() {
+  if (!saveEntry) return;
+  const dir = $("save-dir").value.trim();
+  if (!dir) { $("save-msg").textContent = "请填写目标目录"; $("save-msg").className = "msg err"; return; }
+  try {
+    const r = await api(`/history/${saveEntry.id}/save-as`, { method: "POST", body: { dest_dir: dir } });
+    $("save-msg").textContent = "已复制到 " + r.path;
+    $("save-msg").className = "msg ok";
+    toast("另存为完成", "ok");
+    setTimeout(() => $("mask-save").classList.remove("show"), 900);
+  } catch (e) {
+    $("save-msg").textContent = e.message;
+    $("save-msg").className = "msg err";
+  }
 }
 
 /* ---------- 登录弹层 ---------- */
 let qrTimer = null;
 
-async function openModal() {
+function openModal() {
   $("mask").classList.add("show");
-  $("qrbox").innerHTML = "";
-  $("qr-msg").textContent = "";
-  $("yt-msg").textContent = "";
   refreshAuth();
 }
 
@@ -379,7 +555,7 @@ async function genQR() {
   if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
   try {
     const r = await api("/auth/bilibili/qrcode", { method: "POST" });
-    $("qrbox").innerHTML = r.svg;   // 后端生成的内嵌 SVG
+    $("qrbox").innerHTML = r.svg;
     $("qr-msg").textContent = "请用 B 站 App 扫码";
     qrTimer = setInterval(async () => {
       try {
@@ -425,8 +601,9 @@ async function editDir() {
   if (!next || next === cur) return;
   try {
     await api("/config", { method: "POST", body: { download_dir: next } });
+    toast("下载目录已更新", "ok");
   } catch (e) {
-    alert("保存失败：" + e.message);
+    toast("保存失败：" + e.message, "err");
   }
 }
 
@@ -434,20 +611,24 @@ async function editDir() {
 $("btn-parse").onclick = doParse;
 $("url").addEventListener("keydown", e => { if (e.key === "Enter") doParse(); });
 $("btn-dl").onclick = startDownload;
-$("badge-bili").onclick = openModal;
-$("badge-yt").onclick = openModal;
+$("lnk-login").onclick = openModal;
+$("lnk-dir").onclick = editDir;
+$("net-status").onclick = refreshNet;
 $("btn-qr").onclick = genQR;
 $("btn-yt").onclick = importYT;
 $("btn-close").onclick = () => {
   $("mask").classList.remove("show");
   if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
 };
-$("badge-dir").onclick = editDir;
-$("badge-net").onclick = refreshNet;
+$("btn-save-go").onclick = doSaveAs;
+$("btn-save-cancel").onclick = () => $("mask-save").classList.remove("show");
+$("lnk-clear").onclick = () => clearHistory(false);
+$("lnk-clear-files").onclick = () => clearHistory(true);
 
 refreshAuth();
 refreshNet();
 pollTasks();
+loadHistory();
 </script>
 </body>
 </html>

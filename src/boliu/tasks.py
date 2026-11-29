@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 import yt_dlp
 
-from . import auth, netcheck, sync
+from . import auth, history, netcheck, sync
 
 
 class TaskManager:
@@ -23,12 +23,13 @@ class TaskManager:
         self._cancels: set[str] = set()
         self._pool = ThreadPoolExecutor(max_workers=self.MAX_WORKERS, thread_name_prefix="boliu-dl")
 
-    def create(self, url: str, selector: str | None, download_dir: str) -> dict:
+    def create(self, url: str, selector: str | None, quality_label: str | None, download_dir: str) -> dict:
         task_id = uuid.uuid4().hex[:12]
         task = {
             "id": task_id,
             "url": url,
             "selector": selector,
+            "quality_label": quality_label,
             "status": "queued",
             "title": None,
             "filename": None,
@@ -44,7 +45,7 @@ class TaskManager:
         }
         with self._lock:
             self._tasks[task_id] = task
-        self._pool.submit(self._run, task_id, url, selector, download_dir)
+        self._pool.submit(self._run, task_id, url, selector, quality_label, download_dir)
         return dict(task)
 
     def list(self) -> list[dict]:
@@ -68,9 +69,15 @@ class TaskManager:
             if task:
                 task.update(fields)
 
-    def _run(self, task_id: str, url: str, selector: str | None, download_dir: str) -> None:
+    def _run(self, task_id: str, url: str, selector: str | None, quality_label: str | None, download_dir: str) -> None:
         host = urlparse(url).hostname or ""
         cookies = auth.cookiefile_for_host(host)
+        if "bilibili" in host or host == "b23.tv":
+            platform = "bilibili"
+        elif "youtube" in host or host == "youtu.be":
+            platform = "youtube"
+        else:
+            platform = "other"
         Path(download_dir).mkdir(parents=True, exist_ok=True)
 
         def hook(d: dict) -> None:
@@ -124,6 +131,10 @@ class TaskManager:
                     filepath = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
             self._update(task_id, status="syncing", filename=str(filepath), title=info.get("title"))
             result = sync.fix_av_offset(filepath)
+            try:
+                size = filepath.stat().st_size
+            except OSError:
+                size = None
             self._update(
                 task_id,
                 status="done",
@@ -132,14 +143,20 @@ class TaskManager:
                 av_fixed=result.get("fixed"),
                 filename=str(filepath),
             )
+            history.add(url, info.get("title"), platform, selector, quality_label, "done",
+                        filename=str(filepath), size=size)
         except yt_dlp.utils.YoutubeDLError as exc:
             cancelled = task_id in self._cancels
             self._cancels.discard(task_id)
             message = str(exc).replace("ERROR:", "").strip()
-            self._update(
-                task_id,
-                status="cancelled" if cancelled else "error",
-                error=message[:300] or ("已取消" if cancelled else "下载失败"),
-            )
+            status = "cancelled" if cancelled else "error"
+            self._update(task_id, status=status,
+                         error=message[:300] or ("已取消" if cancelled else "下载失败"))
+            with self._lock:
+                task = self._tasks.get(task_id)
+                title = task.get("title") if task else None
+            history.add(url, title, platform, selector, quality_label, status, error=message[:300] or None)
         except Exception as exc:  # 磁盘 / 系统级异常也落到任务状态，不让线程静默死掉
             self._update(task_id, status="error", error=f"{type(exc).__name__}: {exc}"[:300])
+            history.add(url, None, platform, selector, quality_label, "error",
+                        error=f"{type(exc).__name__}: {exc}"[:300])

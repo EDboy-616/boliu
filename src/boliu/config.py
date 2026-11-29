@@ -12,6 +12,7 @@ WEB_DIR = BASE_DIR / "web"
 BILI_COOKIES = DATA_DIR / "bilibili.cookies.txt"
 YT_COOKIES = DATA_DIR / "youtube.cookies.txt"
 CONFIG_FILE = DATA_DIR / "config.json"
+HISTORY_FILE = DATA_DIR / "history.json"
 
 DOWNLOAD_DIR_DEFAULT = Path.home() / "Downloads" / "boliu"
 

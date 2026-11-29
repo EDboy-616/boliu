@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -9,7 +10,7 @@ import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from . import auth, config, guard, netcheck, resolver
+from . import auth, config, guard, history, netcheck, resolver
 from .tasks import TaskManager
 
 router = APIRouter(prefix="/api")
@@ -23,6 +24,15 @@ class ParseBody(BaseModel):
 class DownloadBody(BaseModel):
     url: str
     selector: str | None = None
+    quality_label: str | None = None
+
+
+class ClearHistoryBody(BaseModel):
+    delete_files: bool = False
+
+
+class SaveAsBody(BaseModel):
+    dest_dir: str
 
 
 class ConfigBody(BaseModel):
@@ -64,7 +74,7 @@ def list_downloads() -> dict:
 @router.post("/downloads")
 def create_download(body: DownloadBody) -> dict:
     url = _validated_url(body.url)
-    task = manager.create(url, body.selector, config.load_download_dir())
+    task = manager.create(url, body.selector, body.quality_label, config.load_download_dir())
     return {"task": task}
 
 
@@ -123,6 +133,57 @@ def yt_cookies(body: YtCookiesBody) -> dict:
 @router.get("/config")
 def get_config() -> dict:
     return {"download_dir": config.load_download_dir()}
+
+
+# ---------- 下载历史 ----------
+
+@router.get("/history")
+def get_history() -> dict:
+    return {"entries": history.entries()}
+
+
+@router.delete("/history/{entry_id}")
+def remove_history(entry_id: str) -> dict:
+    if not history.remove(entry_id):
+        raise HTTPException(status_code=404, detail="记录不存在")
+    return {"ok": True}
+
+
+@router.post("/history/clear")
+def clear_history(body: ClearHistoryBody) -> dict:
+    count = history.clear(delete_files=body.delete_files)
+    return {"ok": True, "removed": count}
+
+
+@router.post("/history/{entry_id}/delete-file")
+def delete_history_file(entry_id: str) -> dict:
+    result = history.delete_file(entry_id)
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["message"])
+    return {"ok": True}
+
+
+@router.post("/history/{entry_id}/save-as")
+def save_as(entry_id: str, body: SaveAsBody) -> dict:
+    result = history.save_as(entry_id, body.dest_dir)
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["message"])
+    return result
+
+
+@router.post("/history/{entry_id}/reveal")
+def reveal_history_file(entry_id: str) -> dict:
+    entry = history.get_entry(entry_id)
+    filename = entry.get("filename") if entry else None
+    if not filename or not Path(filename).exists():
+        raise HTTPException(status_code=404, detail="文件已被移动或删除")
+    subprocess.run(
+        ["explorer", "/select,", filename],
+        capture_output=True,
+        check=False,
+        shell=False,
+    )
+    return {"ok": True}
 
 
 @router.post("/config")
