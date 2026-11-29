@@ -61,7 +61,9 @@ def parse(body: ParseBody) -> dict:
     host = urlparse(url).hostname or ""
     cookies = auth.cookiefile_for_host(host)
     try:
-        return resolver.parse(url, cookies)
+        result = resolver.parse(url, cookies)
+        result["logged_in"] = cookies is not None
+        return result
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"解析失败：{str(exc)[:300]}")
 
@@ -128,6 +130,18 @@ def yt_cookies(body: YtCookiesBody) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return {"ok": True, "entries": count}
+
+
+@router.post("/auth/bilibili/logout")
+def bili_logout() -> dict:
+    auth.logout_bili()
+    return {"ok": True}
+
+
+@router.post("/auth/youtube/logout")
+def yt_logout() -> dict:
+    auth.logout_yt()
+    return {"ok": True}
 
 
 @router.get("/config")

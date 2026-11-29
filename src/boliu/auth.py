@@ -55,6 +55,18 @@ def login_status() -> dict:
     return {"bilibili": _bili_ok(), "youtube": _yt_ok()}
 
 
+def logout_bili() -> bool:
+    existed = config.BILI_COOKIES.exists()
+    config.BILI_COOKIES.unlink(missing_ok=True)
+    return existed
+
+
+def logout_yt() -> bool:
+    existed = config.YT_COOKIES.exists()
+    config.YT_COOKIES.unlink(missing_ok=True)
+    return existed
+
+
 def cookiefile_for_host(host: str) -> Path | None:
     """按域名挑 cookies 文件；未登录时返回 None（yt-dlp 匿名解析）。"""
     host = (host or "").lower()

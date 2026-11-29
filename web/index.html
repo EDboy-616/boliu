@@ -110,6 +110,13 @@ body {
 .mask { display: none; position: fixed; inset: 0; background: rgba(45,35,23,.35); z-index: 10; align-items: flex-start; justify-content: center; padding: 60px 16px; }
 .mask.show { display: flex; }
 .modal { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 4px; padding: 24px; width: 100%; max-width: 440px; max-height: 80vh; overflow: auto; }
+.mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.mhead h3 { margin: 0; font-size: 18px; }
+.mclose {
+  background: transparent; border: none; cursor: pointer; color: var(--ink-faint);
+  font-size: 22px; line-height: 1; padding: 2px 10px; font-family: "Segoe UI", sans-serif;
+}
+.mclose:hover { color: var(--err); }
 .modal h3 { margin: 0 0 6px; font-size: 18px; }
 .modal .sub { font-size: 12px; color: var(--ink-faint); letter-spacing: 1px; margin-bottom: 14px; }
 .modal .sec { border-top: 1px solid var(--line-soft); margin-top: 16px; padding-top: 16px; }
@@ -182,6 +189,7 @@ body {
         <button class="dlbtn" id="btn-dl">开始下载</button>
         <span>·</span>
         <span id="dl-size"></span>
+        <span class="hint" id="dl-hint"></span>
         <span class="hint">下载后自动校准音画同步</span>
       </div>
     </div>
@@ -205,11 +213,17 @@ body {
 
 <div class="mask" id="mask">
   <div class="modal">
-    <h3 class="serif">登录管理</h3>
+    <div class="mhead">
+      <h3 class="serif">登录管理</h3>
+      <button class="mclose" id="btn-close" title="关闭">×</button>
+    </div>
     <div class="sub">登录状态保存在本地 data 目录，仅用于解锁清晰度与受限内容</div>
     <div class="sec">
       <div class="sec-title">哔哩哔哩 · 扫码登录 <i class="live" id="dot-bili"></i></div>
-      <button class="mbtn ghost" id="btn-qr">生成二维码</button>
+      <div class="btnrow">
+        <button class="mbtn ghost" id="btn-qr">生成二维码</button>
+        <button class="mbtn ghost" id="btn-logout-bili" style="display:none">退出登录</button>
+      </div>
       <div class="qrbox" id="qrbox"></div>
       <div class="msg" id="qr-msg"></div>
     </div>
@@ -217,16 +231,21 @@ body {
       <div class="sec-title">YouTube · cookies 导入 <i class="live" id="dot-yt"></i></div>
       <div class="sub">浏览器安装 Get cookies.txt 类扩展，在 youtube.com 页面导出 Netscape 格式后粘贴：</div>
       <textarea id="yt-text" placeholder="# Netscape HTTP Cookie File ..."></textarea>
-      <div class="btnrow"><button class="mbtn ghost" id="btn-yt">导入 cookies</button></div>
+      <div class="btnrow">
+        <button class="mbtn ghost" id="btn-yt">导入 cookies</button>
+        <button class="mbtn ghost" id="btn-logout-yt" style="display:none">退出登录</button>
+      </div>
       <div class="msg" id="yt-msg"></div>
     </div>
-    <div class="btnrow"><button class="mbtn ghost" id="btn-close">关 闭</button></div>
   </div>
 </div>
 
 <div class="mask" id="mask-save">
   <div class="modal">
-    <h3 class="serif">另存为</h3>
+    <div class="mhead">
+      <h3 class="serif">另存为</h3>
+      <button class="mclose" id="btn-save-x" title="关闭">×</button>
+    </div>
     <div class="sub" id="save-title"></div>
     <input class="minput" id="save-dir" placeholder="目标目录（不存在会自动创建）">
     <div class="btnrow">
@@ -278,7 +297,19 @@ async function refreshAuth() {
     setLive($("net-yt"), s.youtube, false);
     $("dot-bili").className = "live" + (s.bilibili ? " on" : "");
     $("dot-yt").className = "live" + (s.youtube ? " on" : "");
+    $("btn-logout-bili").style.display = s.bilibili ? "" : "none";
+    $("btn-logout-yt").style.display = s.youtube ? "" : "none";
   } catch (e) { /* 服务未就绪时忽略 */ }
+}
+
+async function doLogout(path, okText) {
+  try {
+    await api(path, { method: "POST" });
+    toast(okText, "ok");
+    refreshAuth();
+  } catch (e) {
+    toast(e.message, "err");
+  }
 }
 
 async function refreshNet() {
@@ -346,10 +377,13 @@ function renderParse() {
     $("dl-size").textContent = "";
     return;
   }
+  const isBili = parsed.extractor.includes("bili");
   parsed.qualities.forEach((q, i) => {
     const el = document.createElement("span");
     el.className = "qual" + (i === 0 ? " sel" : "");
-    el.innerHTML = `${esc(q.label)}${q.size ? `<small>${fmtSize(q.size)}</small>` : ""}`;
+    const locked = isBili && !parsed.logged_in && q.height > 480;
+    const tag = locked ? "<small>需登录</small>" : (q.size ? `<small>${fmtSize(q.size)}</small>` : "");
+    el.innerHTML = `${esc(q.label)}${tag}`;
     el.onclick = () => {
       box.querySelectorAll(".qual").forEach(x => x.classList.remove("sel"));
       el.classList.add("sel");
@@ -359,6 +393,12 @@ function renderParse() {
     if (i === 0) { selQual = q; $("dl-size").textContent = q.size ? fmtSize(q.size) : ""; }
     box.appendChild(el);
   });
+  const hint = $("dl-hint");
+  if (hint) {
+    hint.textContent = isBili && !parsed.logged_in
+      ? "哔哩哔哩未登录仅 480P 及以下可直接下载，登录后解锁 1080P / 4K / 杜比"
+      : "";
+  }
 }
 
 async function startDownload() {
@@ -622,6 +662,9 @@ $("btn-close").onclick = () => {
 };
 $("btn-save-go").onclick = doSaveAs;
 $("btn-save-cancel").onclick = () => $("mask-save").classList.remove("show");
+$("btn-save-x").onclick = () => $("mask-save").classList.remove("show");
+$("btn-logout-bili").onclick = () => doLogout("/auth/bilibili/logout", "已退出哔哩哔哩登录");
+$("btn-logout-yt").onclick = () => doLogout("/auth/youtube/logout", "已退出 YouTube 登录");
 $("lnk-clear").onclick = () => clearHistory(false);
 $("lnk-clear-files").onclick = () => clearHistory(true);
 
