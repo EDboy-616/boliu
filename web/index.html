@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boliu 捕流</title>
+<style>
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1f2328;
+  --muted: #6b7280;
+  --accent: #2563eb;
+  --accent-weak: #dbeafe;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --err: #dc2626;
+  --line: #e5e7eb;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+
+/* 顶栏 */
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+header h1 { font-size: 20px; margin: 0; }
+header h1 .sub { font-size: 12px; color: var(--muted); font-weight: normal; margin-left: 8px; }
+.spacer { flex: 1; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line);
+  font-size: 12px; cursor: pointer; user-select: none;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; }
+.dot.on { background: var(--ok); }
+.dot.err { background: var(--err); }
+
+/* 输入区 */
+.input-row { display: flex; gap: 8px; }
+.input-row input {
+  flex: 1; padding: 10px 12px; font-size: 14px;
+  border: 1px solid var(--line); border-radius: 8px; outline: none;
+  background: var(--card);
+}
+.input-row input:focus { border-color: var(--accent); }
+button {
+  padding: 10px 18px; font-size: 14px; border: none; border-radius: 8px;
+  background: var(--accent); color: #fff; cursor: pointer;
+}
+button:disabled { opacity: .55; cursor: not-allowed; }
+button.ghost {
+  background: var(--card); color: var(--accent);
+  border: 1px solid var(--line);
+}
+
+/* 卡片 */
+.card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; padding: 16px; margin-top: 14px;
+}
+.video-head { display: flex; gap: 14px; }
+.video-head img {
+  width: 200px; border-radius: 6px; object-fit: cover;
+  background: #eee; flex-shrink: 0;
+}
+.video-meta { min-width: 0; }
+.video-meta .t { font-size: 15px; font-weight: 600; word-break: break-all; }
+.video-meta .u { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+/* 清晰度选项 */
+.quals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.qual {
+  padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); cursor: pointer; font-size: 13px; user-select: none;
+}
+.qual.sel { border-color: var(--accent); background: var(--accent-weak); color: var(--accent); font-weight: 600; }
+.qual .sz { color: var(--muted); font-size: 11px; margin-left: 4px; }
+
+.dl-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.hint { color: var(--muted); font-size: 12px; }
+
+/* 任务列表 */
+.task { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.task:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+.task .row1 { display: flex; align-items: center; gap: 10px; }
+.task .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; color: #fff; flex-shrink: 0; }
+.chip.queued, .chip.cancelled { background: #9ca3af; }
+.chip.downloading { background: var(--accent); }
+.chip.merging, .chip.syncing { background: var(--warn); }
+.chip.done { background: var(--ok); }
+.chip.error { background: var(--err); }
+.bar { height: 6px; background: #eceef1; border-radius: 999px; margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s; }
+.task.done .bar i { background: var(--ok); }
+.task .row2 { display: flex; gap: 12px; color: var(--muted); font-size: 12px; margin-top: 6px; align-items: center; }
+.task .row2 .grow { flex: 1; }
+.mini {
+  font-size: 12px; padding: 3px 10px; border-radius: 6px;
+  background: var(--card); border: 1px solid var(--line); color: var(--err); cursor: pointer;
+}
+.task .err { color: var(--err); font-size: 12px; margin-top: 6px; word-break: break-all; }
+.task .file { color: var(--muted); font-size: 11px; margin-top: 4px; word-break: break-all; }
+
+/* 弹层 */
+.mask {
+  display: none; position: fixed; inset: 0;
+  background: rgba(15, 23, 42, .35); z-index: 10;
+  align-items: flex-start; justify-content: center; padding: 60px 16px;
+}
+.mask.show { display: flex; }
+.modal {
+  background: var(--card); border-radius: 12px; padding: 20px;
+  width: 100%; max-width: 420px; max-height: 80vh; overflow: auto;
+}
+.modal h3 { margin: 0 0 12px; font-size: 16px; }
+.modal .sec { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.modal .sec:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
+.modal textarea {
+  width: 100%; height: 90px; font-size: 12px; font-family: Consolas, monospace;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: vertical;
+}
+.modal .qrbox { text-align: center; }
+.modal .qrbox svg { width: 200px; height: 200px; }
+.modal .close-row { text-align: right; margin-top: 16px; }
+.msg { font-size: 12px; margin-top: 8px; }
+.msg.ok { color: var(--ok); }
+.msg.err { color: var(--err); }
+.sec-title { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>捕流<span class="sub">boliu · B站 / YouTube 视频下载</span></h1>
+    <div class="spacer"></div>
+    <span class="badge" id="badge-bili" title="点击管理登录"><i class="dot"></i>B站</span>
+    <span class="badge" id="badge-yt" title="点击管理登录"><i class="dot"></i>YouTube</span>
+    <span class="badge" id="badge-net" title="检测中…"><i class="dot"></i>网络</span>
+    <span class="badge" id="badge-dir" title="点击修改下载目录">📁</span>
+  </header>
+
+  <div class="input-row">
+    <input id="url" placeholder="粘贴视频链接（bilibili.com / b23.tv / youtube.com / youtu.be）" spellcheck="false">
+    <button id="btn-parse">解析</button>
+  </div>
+
+  <div class="card" id="parse-card" style="display:none">
+    <div class="video-head">
+      <img id="v-thumb" alt="">
+      <div class="video-meta">
+        <div class="t" id="v-title"></div>
+        <div class="u" id="v-up"></div>
+        <div class="quals" id="quals"></div>
+      </div>
+    </div>
+    <div class="dl-row">
+      <button id="btn-dl">下载所选清晰度</button>
+      <span class="hint" id="dl-hint"></span>
+    </div>
+  </div>
+
+  <div class="card" id="tasks-card" style="display:none">
+    <div id="tasks"></div>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3>登录管理</h3>
+
+    <div class="sec">
+      <div class="sec-title">哔哩哔哩 · 扫码登录 <i class="dot" id="dot-bili"></i></div>
+      <button class="ghost" id="btn-qr" style="margin-top:10px">生成二维码</button>
+      <div class="qrbox" id="qrbox"></div>
+      <div class="msg" id="qr-msg"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">YouTube · cookies 导入 <i class="dot" id="dot-yt"></i></div>
+      <div class="hint">浏览器安装 “Get cookies.txt” 类扩展，在 youtube.com 页面导出 Netscape 格式，粘贴到下面：</div>
+      <textarea id="yt-text" placeholder="# Netscape HTTP Cookie File ..."></textarea>
+      <div style="margin-top:8px"><button class="ghost" id="btn-yt">导入 cookies</button></div>
+      <div class="msg" id="yt-msg"></div>
+    </div>
+
+    <div class="close-row"><button class="ghost" id="btn-close">关闭</button></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => (
+  { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+));
+
+async function api(path, opts = {}) {
+  const resp = await fetch("/api" + path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.detail || ("HTTP " + resp.status));
+  return data;
+}
+
+/* ---------- 登录状态徽标 ---------- */
+async function refreshAuth() {
+  try {
+    const s = await api("/auth/status");
+    $("badge-bili").querySelector(".dot").classList.toggle("on", s.bilibili);
+    $("badge-yt").querySelector(".dot").classList.toggle("on", s.youtube);
+    $("dot-bili").classList.toggle("on", s.bilibili);
+    $("dot-yt").classList.toggle("on", s.youtube);
+  } catch (e) { /* 服务未就绪时忽略 */ }
+}
+
+/* ---------- 网络状态 ---------- */
+async function refreshNet() {
+  const dot = $("badge-net").querySelector(".dot");
+  dot.className = "dot";
+  try {
+    const n = await api("/net/status");
+    if (n.youtube.ok) {
+      dot.classList.add("on");
+      $("badge-net").title = `YouTube 通 · ${n.youtube.via === "proxy" ? "系统代理 " + n.proxy.server : "直连"} · ${n.youtube.latency_ms}ms（点击重测）`
+        + ` · B站${n.bilibili.ok ? "通" : "不通"}`;
+    } else {
+      dot.classList.add("err");
+      $("badge-net").title = `YouTube 不通（${n.youtube.error || "超时"}）· B站${n.bilibili.ok ? "通" : "不通"}（点击重测）`;
+    }
+  } catch (e) {
+    dot.classList.add("err");
+    $("badge-net").title = "检测失败：" + e.message;
+  }
+}
+
+/* ---------- 解析 ---------- */
+let parsed = null;
+let selQual = null;
+
+async function doParse() {
+  const url = $("url").value.trim();
+  if (!url) return;
+  const btn = $("btn-parse");
+  btn.disabled = true; btn.textContent = "解析中…";
+  try {
+    parsed = await api("/parse", { method: "POST", body: { url } });
+    renderParse();
+  } catch (e) {
+    alert("解析失败：" + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "解析";
+  }
+}
+
+function fmtDur(sec) {
+  sec = Math.round(sec || 0);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
+function fmtSize(n) {
+  if (!n) return "";
+  if (n > 1073741824) return (n / 1073741824).toFixed(2) + " GB";
+  return Math.round(n / 1048576) + " MB";
+}
+
+function renderParse() {
+  $("parse-card").style.display = "";
+  $("v-thumb").src = parsed.thumbnail || "";
+  $("v-title").textContent = parsed.title || "(未知标题)";
+  $("v-up").textContent =
+    [parsed.uploader, parsed.duration ? fmtDur(parsed.duration) : ""].filter(Boolean).join(" · ");
+  const box = $("quals");
+  box.innerHTML = "";
+  if (!parsed.qualities.length) {
+    box.innerHTML = '<span class="hint">未取到视频流（可能需要先登录，点右上角徽标管理）</span>';
+    return;
+  }
+  parsed.qualities.forEach((q, i) => {
+    const el = document.createElement("div");
+    el.className = "qual" + (i === 0 ? " sel" : "");
+    el.innerHTML = `${esc(q.label)}${q.size ? `<span class="sz">${fmtSize(q.size)}</span>` : ""}`;
+    el.onclick = () => {
+      box.querySelectorAll(".qual").forEach(x => x.classList.remove("sel"));
+      el.classList.add("sel");
+      selQual = q;
+    };
+    if (i === 0) selQual = q;
+    box.appendChild(el);
+  });
+}
+
+async function startDownload() {
+  if (!parsed || !selQual) return;
+  try {
+    await api("/downloads", { method: "POST", body: { url: parsed.webpage_url, selector: selQual.selector } });
+    $("dl-hint").textContent = "已加入队列 ↓";
+    pollTasks();
+  } catch (e) {
+    alert("提交失败：" + e.message);
+  }
+}
+
+/* ---------- 任务列表 ---------- */
+const STATUS_TEXT = {
+  queued: "排队中", downloading: "下载中", merging: "合并中",
+  syncing: "音画校准", done: "完成", cancelled: "已取消", error: "失败",
+};
+
+let taskTimer = null;
+async function pollTasks() {
+  try {
+    const data = await api("/downloads");
+    renderTasks(data.tasks);
+  } catch (e) { /* ignore */ }
+  taskTimer = setTimeout(pollTasks, 1200);
+}
+
+function fmtSpeed(n) { return n ? fmtSize(n) + "/s" : ""; }
+function fmtEta(n) {
+  if (n == null) return "";
+  const m = Math.floor(n / 60), s = Math.round(n % 60);
+  return m ? `${m}分${s}秒` : `${s}秒`;
+}
+
+function renderTasks(tasks) {
+  const active = tasks.some(t => ["queued", "downloading", "merging", "syncing"].includes(t.status));
+  $("tasks-card").style.display = tasks.length ? "" : "none";
+  const box = $("tasks");
+  box.innerHTML = "";
+  tasks.forEach(t => {
+    const div = document.createElement("div");
+    div.className = "task " + t.status;
+    const running = ["queued", "downloading", "merging", "syncing"].includes(t.status);
+    let row2 = `<span>${fmtSpeed(t.speed)}</span><span>${t.eta != null && t.status === "downloading" ? "剩余 " + fmtEta(t.eta) : ""}</span>`;
+    if (t.status === "done") {
+      row2 = `<span>偏差 ${(t.av_offset ?? 0).toFixed(3)}s${t.av_fixed ? " · 已校准" : " · 无需校准"}</span>`;
+    }
+    div.innerHTML = `
+      <div class="row1">
+        <span class="name">${esc(t.title || t.url)}</span>
+        <span class="chip ${t.status}">${STATUS_TEXT[t.status] || t.status}</span>
+        ${running ? `<button class="mini" data-id="${t.id}">取消</button>` : ""}
+      </div>
+      <div class="bar"><i style="width:${Math.min(100, t.percent || 0)}%"></i></div>
+      <div class="row2"><span class="grow">${row2}</span></div>
+      ${t.error ? `<div class="err">${esc(t.error)}</div>` : ""}
+      ${t.filename && t.status === "done" ? `<div class="file">${esc(t.filename)}</div>` : ""}
+    `;
+    const btn = div.querySelector(".mini");
+    if (btn) btn.onclick = () => api(`/downloads/${t.id}/cancel`, { method: "POST" }).catch(() => {});
+    box.appendChild(div);
+  });
+}
+
+/* ---------- 登录弹层 ---------- */
+let qrTimer = null;
+
+async function openModal() {
+  $("mask").classList.add("show");
+  $("qrbox").innerHTML = "";
+  $("qr-msg").textContent = "";
+  $("yt-msg").textContent = "";
+  refreshAuth();
+}
+
+async function genQR() {
+  $("qrbox").innerHTML = "";
+  $("qr-msg").textContent = "";
+  $("btn-qr").disabled = true;
+  if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+  try {
+    const r = await api("/auth/bilibili/qrcode", { method: "POST" });
+    $("qrbox").innerHTML = r.svg;   // 后端生成的内嵌 SVG
+    $("qr-msg").textContent = "请用 B 站 App 扫码";
+    qrTimer = setInterval(async () => {
+      try {
+        const p = await api("/auth/bilibili/poll?key=" + encodeURIComponent(r.qrcode_key));
+        if (p.status === "confirmed") {
+          clearInterval(qrTimer); qrTimer = null;
+          $("qr-msg").textContent = "登录成功 ✓";
+          $("qr-msg").className = "msg ok";
+          $("qrbox").innerHTML = "";
+          refreshAuth();
+        } else if (p.status === "scanned") {
+          $("qr-msg").textContent = "已扫码，请在手机上确认";
+        } else if (p.status === "expired") {
+          clearInterval(qrTimer); qrTimer = null;
+          $("qr-msg").textContent = "二维码已过期，请重新生成";
+        }
+      } catch (e) { /* 网络抖动忽略 */ }
+    }, 2000);
+  } catch (e) {
+    $("qr-msg").textContent = e.message;
+    $("qr-msg").className = "msg err";
+  } finally {
+    $("btn-qr").disabled = false;
+  }
+}
+
+async function importYT() {
+  const text = $("yt-text").value;
+  try {
+    const r = await api("/auth/youtube/cookies", { method: "POST", body: { text } });
+    $("yt-msg").textContent = `导入成功，共 ${r.entries} 条 ✓`;
+    $("yt-msg").className = "msg ok";
+    refreshAuth();
+  } catch (e) {
+    $("yt-msg").textContent = e.message;
+    $("yt-msg").className = "msg err";
+  }
+}
+
+async function editDir() {
+  const cur = (await api("/config").catch(() => ({ download_dir: "" }))).download_dir;
+  const next = prompt("下载目录：", cur);
+  if (!next || next === cur) return;
+  try {
+    await api("/config", { method: "POST", body: { download_dir: next } });
+  } catch (e) {
+    alert("保存失败：" + e.message);
+  }
+}
+
+/* ---------- 事件绑定 ---------- */
+$("btn-parse").onclick = doParse;
+$("url").addEventListener("keydown", e => { if (e.key === "Enter") doParse(); });
+$("btn-dl").onclick = startDownload;
+$("badge-bili").onclick = openModal;
+$("badge-yt").onclick = openModal;
+$("btn-qr").onclick = genQR;
+$("btn-yt").onclick = importYT;
+$("btn-close").onclick = () => {
+  $("mask").classList.remove("show");
+  if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+};
+$("badge-dir").onclick = editDir;
+$("badge-net").onclick = refreshNet;
+
+refreshAuth();
+refreshNet();
+pollTasks();
+</script>
+</body>
+</html>

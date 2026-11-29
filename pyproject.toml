@@ -1,0 +1,22 @@
+[project]
+name = "boliu"
+version = "0.1.0"
+description = "捕流 — YouTube / 哔哩哔哩网页端视频下载，可选清晰度"
+requires-python = ">=3.10"
+dependencies = [
+    "yt-dlp>=2025.1.26",
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "qrcode>=8.0",
+    "requests>=2.32",
+]
+
+[project.scripts]
+boliu = "boliu.main:run"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

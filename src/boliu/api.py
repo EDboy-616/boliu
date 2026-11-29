@@ -1,0 +1,134 @@
+"""FastAPI 路由。"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+from . import auth, config, guard, netcheck, resolver
+from .tasks import TaskManager
+
+router = APIRouter(prefix="/api")
+manager = TaskManager()
+
+
+class ParseBody(BaseModel):
+    url: str
+
+
+class DownloadBody(BaseModel):
+    url: str
+    selector: str | None = None
+
+
+class ConfigBody(BaseModel):
+    download_dir: str
+
+
+class YtCookiesBody(BaseModel):
+    text: str
+
+
+def _validated_url(raw: str) -> str:
+    try:
+        return guard.validate_video_url(raw)
+    except guard.UrlNotAllowed as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/health")
+def health() -> dict:
+    return {"ok": True}
+
+
+@router.post("/parse")
+def parse(body: ParseBody) -> dict:
+    url = _validated_url(body.url)
+    host = urlparse(url).hostname or ""
+    cookies = auth.cookiefile_for_host(host)
+    try:
+        return resolver.parse(url, cookies)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"解析失败：{str(exc)[:300]}")
+
+
+@router.get("/downloads")
+def list_downloads() -> dict:
+    return {"tasks": manager.list()}
+
+
+@router.post("/downloads")
+def create_download(body: DownloadBody) -> dict:
+    url = _validated_url(body.url)
+    task = manager.create(url, body.selector, config.load_download_dir())
+    return {"task": task}
+
+
+@router.post("/downloads/{task_id}/cancel")
+def cancel_download(task_id: str) -> dict:
+    if not manager.cancel(task_id):
+        raise HTTPException(status_code=409, detail="任务不存在或已结束")
+    return {"ok": True}
+
+
+@router.get("/auth/status")
+def auth_status() -> dict:
+    return auth.login_status()
+
+
+@router.get("/net/status")
+def net_status() -> dict:
+    """系统代理 + 两站连通性（前端顶栏徽标展示，无用户配置项）。"""
+    proxy = netcheck.system_proxy()
+    return {
+        "proxy": {"enabled": bool(proxy), "server": proxy},
+        "youtube": netcheck.check_youtube(proxy),
+        "bilibili": netcheck.check_bilibili(),
+    }
+
+
+@router.post("/auth/bilibili/qrcode")
+def bili_qrcode() -> dict:
+    try:
+        return auth.create_bili_qrcode()
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail=f"网络错误：{exc}")
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@router.get("/auth/bilibili/poll")
+def bili_poll(key: str) -> dict:
+    try:
+        return auth.poll_bili_qrcode(key)
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail=f"网络错误：{exc}")
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@router.post("/auth/youtube/cookies")
+def yt_cookies(body: YtCookiesBody) -> dict:
+    try:
+        count = auth.import_youtube_cookies(body.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True, "entries": count}
+
+
+@router.get("/config")
+def get_config() -> dict:
+    return {"download_dir": config.load_download_dir()}
+
+
+@router.post("/config")
+def set_config(body: ConfigBody) -> dict:
+    path = Path(body.download_dir)
+    if not path.is_absolute():
+        raise HTTPException(status_code=400, detail="必须是绝对路径")
+    config.save_download_dir(body.download_dir)
+    return {"ok": True}
