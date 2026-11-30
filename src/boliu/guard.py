@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
 from urllib.parse import urlparse
 
@@ -48,6 +49,36 @@ def validate_outbound_url(url: str) -> str:
         if not addr.is_global:
             raise UrlNotAllowed(f"域名解析到非公网地址：{host}")
     return url
+
+
+def extract_url(raw: str | None) -> str | None:
+    """从任意粘贴文本中提取第一个候选视频 URL。
+
+    用户常直接粘贴分享文本，如：
+      【消费增长的真相】https://www.bilibili.com/video/BV...?vd_source=xxx
+      看看这个 https://youtu.be/xxx 分享给你
+    策略：按空白与常见包裹符切分 → 找含合法 scheme 的片段 → 校验域名白名单。
+    找不到返回 None（调用方走原有整串校验给出明确错误）。
+    """
+    if not raw:
+        return None
+    text = raw.strip()
+    if not text or len(text) > 8192:
+        return None
+    # 【】"" '' 「」等分享文案常用包裹符也按边界切开
+    parts = re.split(r"[\s　【】「」『』\"'“”‘’<>()\\|]+", text)
+    for part in parts:
+        if "://" not in part:
+            continue
+        cand = part.rstrip(".,;:!?、，。！？）】》")
+        if not cand or len(cand) > 2048:
+            continue
+        try:
+            validate_video_url(cand)
+            return cand
+        except UrlNotAllowed:
+            continue
+    return None
 
 
 def _is_ip_literal(host: str) -> bool:

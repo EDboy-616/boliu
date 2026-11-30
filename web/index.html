@@ -126,32 +126,34 @@ a { cursor: pointer; }
 .qrow .qname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
 .qrow .qname small { font-size: 11px; color: var(--ink3); margin-left: 10px; font-weight: 400; letter-spacing: 1px; }
 .qrow .qname .errmsg { display: block; color: var(--red); font-size: 12px; font-weight: 400; white-space: normal; margin-top: 2px; }
-.qrow .qtrack { width: 170px; height: 6px; background: var(--line-faint); position: relative; flex-shrink: 0; }
-.qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); transition: width .4s; }
-/* 粒子流：在已填充区域内流动的光粒（ChatGPT 深度思考风格） */
-.qflow { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; }
-.qflow b {
-  position: absolute; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
-  background: #fff; box-shadow: 0 0 5px 1px rgba(227, 6, 19, .85); opacity: .9;
-  animation: qflow 1.8s linear infinite;
+.qrow .qtrack { width: 320px; max-width: 38vw; height: 10px; background: var(--line-faint); position: relative; flex-shrink: 0; border-radius: 5px; overflow: hidden; }
+.qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); transition: width .4s ease-out; }
+/* 动效只属于进行中：下载（能量粒子）与合并/校准（斜纹滚动）。完成态一律静态。 */
+/* 下载中：能量粒子——细光点沿条体向右漂浮（方案 06） */
+.qrow.running .qtrack i { background: linear-gradient(90deg, #c90510, #e30613); }
+.qrow.running .qtrack i::after {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(circle 2px at 12% 30%, rgba(255,255,255,.9), transparent 60%),
+    radial-gradient(circle 1.5px at 32% 70%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(circle 2px at 55% 40%, rgba(255,255,255,.8), transparent 60%),
+    radial-gradient(circle 1.5px at 74% 65%, rgba(255,255,255,.6), transparent 60%),
+    radial-gradient(circle 2px at 90% 35%, rgba(255,255,255,.85), transparent 60%);
+  background-size: 45px 10px;
+  animation: qenergy 1.9s linear infinite;
 }
-.qflow b:nth-child(1) { animation-duration: 1.15s; }
-.qflow b:nth-child(2) { animation-duration: 1.45s; animation-delay: -.5s; width: 3px; height: 3px; }
-.qflow b:nth-child(3) { animation-duration: 1.9s; animation-delay: -1s; width: 5px; height: 5px; margin-top: -2.5px; }
-.qflow b:nth-child(4) { animation-duration: 1.25s; animation-delay: -.9s; opacity: .7; }
-.qflow b:nth-child(5) { animation-duration: 2.2s; animation-delay: -1.6s; width: 3px; height: 3px; opacity: .6; }
-.qflow b:nth-child(6) { animation-duration: 1.6s; animation-delay: -.2s; }
-@keyframes qflow {
-  0% { left: -8px; opacity: 0; }
-  12% { opacity: .95; }
-  85% { opacity: .95; }
-  100% { left: 100%; opacity: 0; }
+@keyframes qenergy { 0% { background-position: 0 0; } 100% { background-position: 45px 0; } }
+/* 不定进度阶段（合并/校准）：斜纹滚动 */
+.qrow.indet .qtrack i { width: 100% !important; background: repeating-linear-gradient(100deg, var(--red) 0 14px, #f3545e 14px 28px) !important; background-size: 56px 100% !important; animation: qindet 1.1s linear infinite; }
+@keyframes qindet {
+  0% { background-position: 0 0; }
+  100% { background-position: 56px 0; }
 }
-/* 不定进度阶段（合并/校准）：脉冲呼吸 */
-.qrow.indet .qtrack i { animation: qpulse 1.2s ease-in-out infinite; }
-@keyframes qpulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+/* 完成：满条静态纯色，无任何动画/高光/纹理 */
+.qrow.done .qtrack i, .qrow.hist-done .qtrack i { width: 100% !important; background: var(--red) !important; transition: none; }
+.qrow.done .qtrack i::after, .qrow.hist-done .qtrack i::after { content: none; }
 @media (prefers-reduced-motion: reduce) {
-  .qflow { display: none; }
+  .qrow.running .qtrack i::after { animation: none; }
   .qrow.indet .qtrack i { animation: none; }
 }
 .qrow .qnum { font-size: clamp(16px, 2.4vw, 21px); font-weight: 800; min-width: 88px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
@@ -275,7 +277,7 @@ a { cursor: pointer; }
   .poster { width: 100%; height: 52vw; max-height: 320px; }
   .qrow { flex-wrap: wrap; row-gap: 10px; }
   .qrow .qname { flex: 1 1 100%; white-space: normal; }
-  .qrow .qtrack { flex: 1; width: auto; }
+  .qrow .qtrack { flex: 1 1 100%; width: auto; max-width: none; }
   .qrow .qnum { min-width: 72px; }
   .qrow .qops { margin-left: auto; }
   .wrap { padding: 14px 14px 48px; }
@@ -566,6 +568,27 @@ async function refreshNet() {
 let parsed = null;
 let selQual = null;
 
+/* 从粘贴文本提取 URL（与后端 guard.extract_url 同规则的轻量前端版）：
+   【标题】https://... ?vd_source=xxx / "看看这个 https://youtu.be/x 分享" 均可直接解析 */
+function extractUrlFront(text) {
+  if (!text) return "";
+  const parts = text.split(/[\s　【】「」『』"'“”‘’<>()\\|]+/);
+  for (const part of parts) {
+    if (!part.includes("://")) continue;
+    const cand = part.replace(/[.,;:!?、，。！？）】》]+$/, "");
+    if (!cand || cand.length > 2048) continue;
+    try {
+      const u = new URL(cand);
+      const host = u.hostname.toLowerCase();
+      const ok = ["bilibili.com", "b23.tv", "youtube.com", "youtu.be", "www.bilibili.com", "m.bilibili.com",
+        "www.youtube.com", "m.youtube.com", "music.youtube.com"]
+        .some(d => host === d || host.endsWith("." + d));
+      if (ok && (u.protocol === "http:" || u.protocol === "https:")) return cand;
+    } catch (e) { /* 非法 URL 继续找下一段 */ }
+  }
+  return "";
+}
+
 async function doParse() {
   const url = $("url").value.trim();
   if (!url) return;
@@ -712,17 +735,14 @@ function renderQueue(tasks) {
   running.forEach(t => {
     const div = document.createElement("div");
     const indet = t.status === "merging" || t.status === "syncing";
-    div.className = "qrow" + (indet ? " indet" : "");
+    div.className = "qrow running" + (indet ? " indet" : "");
     const meta = t.status === "downloading"
       ? `${fmtSpeed(t.speed)} · 剩余 ${fmtEta(t.eta) || "—"}`
       : STATUS_TEXT[t.status] || t.status;
     const pct = Math.min(100, t.percent || 0);
-    const flow = t.status === "downloading"
-      ? `<span class="qflow" style="width:${pct}%"><b></b><b></b><b></b><b></b><b></b><b></b></span>`
-      : "";
     div.innerHTML = `
       <div class="qname">${esc(t.title || t.url)}${t.quality_label ? `<small>${esc(t.quality_label)}</small>` : ""}</div>
-      <div class="qtrack"><i style="width:${pct}%"></i>${flow}</div>
+      <div class="qtrack"><i style="width:${pct}%"></i></div>
       <div class="qnum">${Math.round(pct)}%<small>${esc(meta)}</small></div>
       <div class="qops"><a data-act="cancel">取消</a></div>
     `;
@@ -751,7 +771,7 @@ function renderHistory(entries) {
   }
   entries.forEach(e => {
     const div = document.createElement("div");
-    div.className = "qrow" + (e.status === "done" ? " done" : "");
+    div.className = "qrow" + (e.status === "done" ? " done hist-done" : "");
     const plat = `${PLATFORM_TEXT[e.platform] || e.platform}${e.quality_label ? " · " + e.quality_label : ""}`;
     let numHtml, trackHtml;
     if (e.status === "done") {
@@ -1022,6 +1042,16 @@ async function captureBrowser(btn) {
 /* ---------- 事件绑定 ---------- */
 $("btn-parse").onclick = doParse;
 $("url").addEventListener("keydown", e => { if (e.key === "Enter") doParse(); });
+// 粘贴分享文本时自动清洗为纯 URL（所见即所得）
+$("url").addEventListener("paste", e => {
+  const text = (e.clipboardData || window.clipboardData).getData("text") || "";
+  const extracted = extractUrlFront(text);
+  if (extracted && extracted !== text.trim()) {
+    e.preventDefault();
+    $("url").value = extracted;
+    doParse();
+  }
+});
 $("btn-dl").onclick = startDownload;
 $("lnk-clear-parse").onclick = clearParse;
 $("lnk-login").onclick = openModal;

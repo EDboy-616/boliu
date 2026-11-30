@@ -44,8 +44,11 @@ class YtCookiesBody(BaseModel):
 
 
 def _validated_url(raw: str) -> str:
+    # 先尝试从粘贴文本中提取 URL（分享文案混排场景），提取不到再按整串校验
+    extracted = guard.extract_url(raw)
+    target = extracted if extracted else raw
     try:
-        return guard.validate_video_url(raw)
+        return guard.validate_video_url(target)
     except guard.UrlNotAllowed as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
