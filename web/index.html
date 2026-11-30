@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>boliu 捕流</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e30613'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root {
   --bg: #ffffff;
@@ -103,6 +104,16 @@ a { cursor: pointer; }
 .qual small { font-size: 11px; font-weight: 400; letter-spacing: 0; margin-left: 6px; color: inherit; }
 .qual.sel { color: var(--ink); border-bottom-color: var(--red); }
 .qual.sel small { color: var(--red); }
+.qual.locked small { color: var(--red); }
+/* 下载模式切换（视频 / 仅音频） */
+.modes { display: flex; gap: 20px; margin: 0 0 10px; }
+.mode {
+  background: transparent; border: none; cursor: pointer; padding: 0 0 4px;
+  font: 700 12px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif;
+  letter-spacing: 2px; color: var(--ink3); border-bottom: 2px solid transparent;
+}
+.mode:hover { color: var(--ink); }
+.mode.sel { color: var(--ink); border-bottom-color: var(--ink); }
 .dlnote { margin-top: 18px; font-size: 13px; color: var(--ink2); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .dlnote .dlbtn {
   border: none; background: transparent; cursor: pointer; color: var(--red);
@@ -317,6 +328,10 @@ a { cursor: pointer; }
     <div class="vinfo">
       <div class="vtitle" id="v-title"></div>
       <div class="vmeta" id="v-meta"></div>
+      <div class="modes" id="modes">
+        <button class="mode sel" data-mode="video">视 频</button>
+        <button class="mode" data-mode="audio">仅音频 · MP3</button>
+      </div>
       <div class="quals" id="quals"></div>
       <div class="dlnote">
         <button class="dlbtn" id="btn-dl">开始下载</button>
@@ -567,6 +582,9 @@ async function refreshNet() {
 /* ---------- 解析 ---------- */
 let parsed = null;
 let selQual = null;
+let dlMode = "video";       // video | audio
+let selAudioRate = 192;
+const AUDIO_RATES = [128, 192, 320];
 
 /* 从粘贴文本提取 URL（与后端 guard.extract_url 同规则的轻量前端版）：
    【标题】https://... ?vd_source=xxx / "看看这个 https://youtu.be/x 分享" 均可直接解析 */
@@ -589,8 +607,8 @@ function extractUrlFront(text) {
   return "";
 }
 
-async function doParse() {
-  const url = $("url").value.trim();
+async function doParse(rawUrl) {
+  const url = (typeof rawUrl === "string" && rawUrl ? rawUrl : $("url").value).trim();
   if (!url) return;
   const btn = $("btn-parse");
   btn.disabled = true; btn.textContent = "解析中";
@@ -604,6 +622,15 @@ async function doParse() {
   }
 }
 
+/* 登录状态变化后，若当前解析的正是该平台视频，自动重解析刷新档位 */
+function parsedPlatform() {
+  if (!parsed || !parsed.extractor) return "";
+  return parsed.extractor.includes("bili") ? "bilibili" : "youtube";
+}
+function reparseAfterLogin(platform) {
+  if (parsed && parsedPlatform() === platform) doParse(parsed.webpage_url);
+}
+
 function fmtDur(sec) {
   sec = Math.round(sec || 0);
   const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
@@ -611,8 +638,9 @@ function fmtDur(sec) {
 }
 function fmtSize(n) {
   if (!n) return "";
-  if (n > 1073741824) return (n / 1073741824).toFixed(2) + " GB";
-  return Math.round(n / 1048576) + " MB";
+  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
+  if (n >= 1048576) return Math.round(n / 1048576) + " MB";
+  return Math.max(1, Math.round(n / 1024)) + " KB";
 }
 function fmtTime(ts) {
   if (!ts) return "";
@@ -635,47 +663,112 @@ function renderParse() {
   $("v-meta").textContent =
     [parsed.uploader, parsed.duration ? fmtDur(parsed.duration) : "",
      parsed.extractor.includes("bili") ? "哔哩哔哩" : "YouTube"].filter(Boolean).join(" · ").toUpperCase();
+  dlMode = "video";
+  renderModes();
+  renderQualities();
+}
+
+/* 视频 / 仅音频模式切换 */
+function renderModes() {
+  document.querySelectorAll("#modes .mode").forEach(btn => {
+    btn.classList.toggle("sel", btn.dataset.mode === dlMode);
+  });
+}
+
+function renderQualities() {
   const box = $("quals");
   box.innerHTML = "";
+  selQual = null;
+  $("dl-size").textContent = "";
+  $("dl-hint").textContent = "";
+  $("btn-dl").disabled = true;
+  if (!parsed) return;
+
+  if (dlMode === "audio") {
+    const dur = parsed.duration || 0;
+    $("dl-hint").textContent = "MP3 由 ffmpeg 转码，码率越高体积越大";
+    AUDIO_RATES.forEach((rate) => {
+      const el = document.createElement("span");
+      const bytes = dur ? dur * rate * 1000 / 8 : 0;
+      const size = bytes ? fmtSize(bytes) : "";
+      el.className = "qual" + (rate === selAudioRate ? " sel" : "");
+      el.innerHTML = `${rate} kbps${size ? `<small>${size}</small>` : ""}`;
+      el.onclick = () => {
+        selAudioRate = rate;
+        box.querySelectorAll(".qual").forEach(x => x.classList.remove("sel"));
+        el.classList.add("sel");
+        $("dl-size").textContent = size ? "预计 " + size : "";
+        $("btn-dl").disabled = false;
+      };
+      box.appendChild(el);
+    });
+    const bytes = dur ? dur * selAudioRate * 1000 / 8 : 0;
+    $("dl-size").textContent = bytes ? "预计 " + fmtSize(bytes) : "";
+    $("btn-dl").disabled = false;
+    return;
+  }
+
   if (!parsed.qualities.length) {
     box.innerHTML = '<span class="empty">未取到视频流（可能需要先登录，点右上角“登录管理”）</span>';
-    $("dl-size").textContent = "";
     return;
   }
   const isBili = parsed.extractor.includes("bili");
-  const showSize = (q) => {
-    const n = q.est_size || q.size;
-    return n ? fmtSize(n) : "";
-  };
-  parsed.qualities.forEach((q, i) => {
+  // B 站未登录时 >480P 需登录：默认选中最高"可用"档，避免一点下载就失败
+  const lockedOf = (q) => isBili && !parsed.logged_in && q.height > 480;
+  const sizeOf = (q) => { const n = q.est_size || q.size; return n ? fmtSize(n) : ""; };
+  let picked = false;
+  parsed.qualities.forEach((q) => {
     const el = document.createElement("span");
-    el.className = "qual" + (i === 0 ? " sel" : "");
-    const locked = isBili && !parsed.logged_in && q.height > 480;
-    const tag = locked ? "<small>需登录</small>" : (showSize(q) ? `<small>${showSize(q)}</small>` : "");
-    el.innerHTML = `${esc(q.label)}${tag}`;
+    const locked = lockedOf(q);
+    const size = sizeOf(q);
+    el.className = "qual" + (locked ? " locked" : "");
+    el.innerHTML = `${esc(q.label)}${locked ? "<small>需登录</small>" : (size ? `<small>${size}</small>` : "")}`;
     el.onclick = () => {
+      if (locked) {
+        toast("该清晰度需登录哔哩哔哩，请点右上角「登录管理」", "err");
+        return;
+      }
       box.querySelectorAll(".qual").forEach(x => x.classList.remove("sel"));
       el.classList.add("sel");
       selQual = q;
-      $("dl-size").textContent = showSize(q) ? "预计 " + showSize(q) : "";
+      $("dl-size").textContent = size ? "预计 " + size : "";
+      $("btn-dl").disabled = false;
     };
-    if (i === 0) { selQual = q; $("dl-size").textContent = showSize(q) ? "预计 " + showSize(q) : ""; }
+    if (!picked && !locked) {
+      picked = true;
+      el.classList.add("sel");
+      selQual = q;
+      $("dl-size").textContent = size ? "预计 " + size : "";
+      $("btn-dl").disabled = false;
+    }
     box.appendChild(el);
   });
   $("dl-hint").textContent = isBili && !parsed.logged_in
-    ? "哔哩哔哩未登录仅 480P 及以下可直接下载，登录后解锁 1080P / 4K / 杜比"
+    ? (picked
+      ? "哔哩哔哩未登录仅 480P 及以下可直接下载，登录后解锁 1080P / 4K / 杜比"
+      : "全部清晰度需要登录哔哩哔哩，请先点右上角「登录管理」")
     : "";
 }
 
 async function startDownload() {
-  if (!parsed || !selQual) return;
+  if (!parsed) return;
+  let body;
+  if (dlMode === "audio") {
+    body = {
+      url: parsed.webpage_url,
+      selector: "bestaudio/best",
+      quality_label: `仅音频 · MP3 ${selAudioRate}k`,
+      audio_only: true,
+      audio_quality: selAudioRate,
+    };
+  } else {
+    if (!selQual) return;
+    body = { url: parsed.webpage_url, selector: selQual.selector, quality_label: selQual.label };
+  }
   const btn = $("btn-dl");
   btn.disabled = true;
   try {
-    await api("/downloads", {
-      method: "POST",
-      body: { url: parsed.webpage_url, selector: selQual.selector, quality_label: selQual.label },
-    });
+    await api("/downloads", { method: "POST", body });
     toast("已加入下载队列", "ok");
     pollTasks();
   } catch (e) {
@@ -689,6 +782,8 @@ async function startDownload() {
 function clearParse() {
   parsed = null;
   selQual = null;
+  dlMode = "video";
+  renderModes();
   $("stage").classList.remove("show");
   $("quals").innerHTML = "";
   $("v-title").textContent = "";
@@ -738,7 +833,7 @@ function renderQueue(tasks) {
     div.className = "qrow running" + (indet ? " indet" : "");
     const meta = t.status === "downloading"
       ? `${fmtSpeed(t.speed)} · 剩余 ${fmtEta(t.eta) || "—"}`
-      : STATUS_TEXT[t.status] || t.status;
+      : (t.status === "merging" && t.audio_only ? "转码中" : STATUS_TEXT[t.status] || t.status);
     const pct = Math.min(100, t.percent || 0);
     div.innerHTML = `
       <div class="qname">${esc(t.title || t.url)}${t.quality_label ? `<small>${esc(t.quality_label)}</small>` : ""}</div>
@@ -962,6 +1057,7 @@ async function genQR() {
           $("qr-msg").className = "msg ok";
           $("qrbox").innerHTML = "";
           refreshAuth();
+          reparseAfterLogin("bilibili");
         } else if (p.status === "scanned") {
           $("qr-msg").textContent = "已扫码，请在手机上确认";
         } else if (p.status === "expired") {
@@ -988,6 +1084,7 @@ async function importYT() {
     $("yt-text").value = "";
     $("yt-add-area").hidden = true;
     refreshAuth();
+    reparseAfterLogin("youtube");
   } catch (e) {
     $("yt-msg").textContent = e.message;
     $("yt-msg").className = "msg err";
@@ -1031,6 +1128,7 @@ async function captureBrowser(btn) {
     $("cap-msg").className = "msg ok";
     $("yt-add-area").hidden = true;
     refreshAuth();
+    reparseAfterLogin("youtube");
   } catch (e) {
     $("cap-msg").textContent = e.message;
     $("cap-msg").className = "msg err";
@@ -1040,7 +1138,15 @@ async function captureBrowser(btn) {
 }
 
 /* ---------- 事件绑定 ---------- */
-$("btn-parse").onclick = doParse;
+$("btn-parse").onclick = () => doParse();
+document.querySelectorAll("#modes .mode").forEach(btn => {
+  btn.onclick = () => {
+    if (!parsed || dlMode === btn.dataset.mode) return;
+    dlMode = btn.dataset.mode;
+    renderModes();
+    renderQualities();
+  };
+});
 $("url").addEventListener("keydown", e => { if (e.key === "Enter") doParse(); });
 // 粘贴分享文本时自动清洗为纯 URL（所见即所得）
 $("url").addEventListener("paste", e => {

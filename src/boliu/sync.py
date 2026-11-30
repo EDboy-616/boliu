@@ -3,38 +3,19 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
-DIFF_THRESHOLD = 0.08  # 秒；超过则触发重封装修正
+from .ffmpeg import locate_ffmpeg, locate_ffprobe
 
-# 与 tasks._FFMPEG_FALLBACKS 同源：PATH 找不到时探测常见安装位置
-_FFMPEG_FALLBACKS = [
-    Path("C:/APP/FormatFactory/ffmpeg.exe"),
-    Path("C:/ffmpeg/bin/ffmpeg.exe"),
-    Path.home() / "scoop/shims/ffmpeg.exe",
-    Path.home() / "AppData/Local/Microsoft/WinGet/Links/ffmpeg.exe",
-]
+DIFF_THRESHOLD = 0.08  # 秒；超过则触发重封装修正
 
 
 def _exe(name: str) -> str:
-    """返回 ffmpeg/ffprobe 的可用路径；找不到回退到 ffmpeg（ffprobe 可由 ffmpeg -i 兼职）。"""
-    found = shutil.which(name)
-    if found:
-        return found
-    for base in _FFMPEG_FALLBACKS:
-        try:
-            if base.is_file():
-                if name == "ffprobe":
-                    sibling = base.with_name("ffprobe.exe")
-                    if sibling.is_file():
-                        return str(sibling)
-                    return str(base)  # 无独立 ffprobe：调用方用 ffmpeg -i 兼职探测
-                return str(base)
-        except OSError:
-            continue
-    return name  # 交回原名单靠报错提示
+    """返回 ffmpeg/ffprobe 的可用路径；ffprobe 缺失时回退到 ffmpeg（用 ffmpeg -i 兼职探测）。"""
+    if name == "ffprobe":
+        return locate_ffprobe() or locate_ffmpeg() or name
+    return locate_ffmpeg() or name
 
 
 def _probe_streams(path: Path) -> list[dict]:

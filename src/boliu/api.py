@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from . import auth, config, fsbrowse, guard, history, netcheck, resolver
-from .tasks import TaskManager, _locate_ffmpeg
+from .tasks import TaskManager, _friendly_error, _locate_ffmpeg
 
 router = APIRouter(prefix="/api")
 manager = TaskManager()
@@ -25,6 +25,8 @@ class DownloadBody(BaseModel):
     url: str
     selector: str | None = None
     quality_label: str | None = None
+    audio_only: bool = False
+    audio_quality: int = 192
 
 
 class ClearHistoryBody(BaseModel):
@@ -68,7 +70,8 @@ def parse(body: ParseBody) -> dict:
         result["logged_in"] = cookies is not None
         return result
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"解析失败：{str(exc)[:300]}")
+        message = _friendly_error(str(exc).replace("ERROR:", "").strip())
+        raise HTTPException(status_code=502, detail=f"解析失败：{message[:300]}")
 
 
 @router.get("/downloads")
@@ -79,7 +82,14 @@ def list_downloads() -> dict:
 @router.post("/downloads")
 def create_download(body: DownloadBody) -> dict:
     url = _validated_url(body.url)
-    task = manager.create(url, body.selector, body.quality_label, config.load_download_dir())
+    task = manager.create(
+        url,
+        body.selector,
+        body.quality_label,
+        config.load_download_dir(),
+        audio_only=body.audio_only,
+        audio_quality=body.audio_quality,
+    )
     return {"task": task}
 
 

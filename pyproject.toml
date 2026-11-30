@@ -9,6 +9,7 @@ dependencies = [
     "uvicorn>=0.34",
     "qrcode>=8.0",
     "requests>=2.32",
+    "imageio-ffmpeg>=0.5",
 ]
 
 [project.scripts]
