@@ -9,6 +9,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]  # 仓库根（src/boliu/config.p
 DATA_DIR = BASE_DIR / "data"
 WEB_DIR = BASE_DIR / "web"
 
+# 旧版单账号 cookies 文件路径，仅作迁移源使用（见 auth._migrate_legacy）
 BILI_COOKIES = DATA_DIR / "bilibili.cookies.txt"
 YT_COOKIES = DATA_DIR / "youtube.cookies.txt"
 CONFIG_FILE = DATA_DIR / "config.json"

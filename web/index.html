@@ -36,9 +36,26 @@ a { cursor: pointer; }
   color: var(--ink2); padding: 5px 9px;
 }
 .lamp:hover { color: var(--ink); }
-.bulb { width: 8px; height: 8px; background: #c0c0c0; flex-shrink: 0; transition: background .3s; }
-.lamp.ok .bulb { background: var(--green); }
-.lamp.err .bulb { background: var(--red); }
+.bulb {
+  width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0;
+  background: #c0c0c0; transition: background .3s; box-sizing: border-box;
+}
+.lamp.ok .bulb { background: var(--green); border: none; }
+/* 探测中：灰圆呼吸闪烁 */
+.lamp.checking .bulb { background: var(--ink3); animation: lampPulse 1.1s ease-in-out infinite; }
+@keyframes lampPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+/* 不可达：圆圈内感叹号 */
+.lamp.err .bulb { display: none; }
+.lamp.err .excl {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 13px; height: 13px; border: 1.4px solid var(--red); border-radius: 50%;
+  color: var(--red); font: 700 9px/1 "Helvetica Neue", Arial, sans-serif;
+  font-style: normal; flex-shrink: 0; box-sizing: border-box;
+}
+.excl { display: none; }
 .mlink {
   background: transparent; border: none; cursor: pointer; font: 12px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif;
   color: var(--ink3); padding: 5px 9px; text-decoration: underline; text-underline-offset: 3px;
@@ -185,13 +202,44 @@ a { cursor: pointer; }
 .qrbox svg { width: 200px; height: 200px; }
 .acct { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line-faint); }
 .acct:last-of-type { border-bottom: none; }
-.acct .bulb { width: 10px; height: 10px; }
+.acct .bulb { width: 13px; height: 13px; border-radius: 50%; box-sizing: border-box; }
 .acct.ok .bulb { background: var(--green); }
 .acct .ainfo { flex: 1; min-width: 0; }
 .acct .ainfo b { font-size: 14px; display: block; }
 .acct .ainfo small { font-size: 12px; color: var(--ink3); }
 .acct .mbtn { flex-shrink: 0; }
 .cf-text { font-size: 14px; padding: 8px 0 2px; }
+
+/* 账号列表与浏览器捕获 */
+.acclist { margin: 2px 0 10px; }
+.accrow {
+  display: flex; align-items: center; gap: 10px; padding: 9px 4px;
+  border-bottom: 1px solid var(--line-faint); font-size: 13px;
+}
+.accrow:last-child { border-bottom: none; }
+.accrow .dot { width: 7px; height: 7px; border-radius: 50%; background: #c0c0c0; flex-shrink: 0; }
+.accrow.active .dot { background: var(--green); }
+.accrow.aname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accrow.active .aname { font-weight: 800; }
+.accrow .abadge { font-size: 11px; color: var(--ink3); flex-shrink: 0; }
+.accrow .abadge.off { color: var(--red); }
+.accrow .aops { display: flex; gap: 4px; flex-shrink: 0; }
+.accrow .abtn {
+  background: transparent; border: none; cursor: pointer; padding: 3px 7px;
+  font: 12px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; color: var(--ink3);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.accrow .abtn:hover { color: var(--red); }
+.accrow .abtn.cur { color: var(--ink); text-decoration: none; cursor: default; }
+.cap-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
+.cap-row .capbtn {
+  background: #fff; border: 1px solid var(--line-hard); cursor: pointer;
+  font: 13px "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; color: var(--ink);
+  padding: 7px 14px;
+}
+.cap-row .capbtn:hover { background: var(--ink); color: #fff; }
+.cap-row .capbtn:disabled { opacity: .45; cursor: wait; }
+.cap-row .capnone { font-size: 12px; color: var(--ink3); padding: 6px 0; }
 
 /* 文件夹浏览器 */
 .pick-path { display: flex; gap: 8px; margin: 10px 0 8px; }
@@ -240,8 +288,8 @@ a { cursor: pointer; }
     <div class="brand">BOLIU 捕流</div>
     <div class="sp"></div>
     <div class="net">
-      <button class="lamp" id="lamp-bili" title="检测中…"><i class="bulb"></i>哔哩哔哩</button>
-      <button class="lamp" id="lamp-yt" title="检测中…"><i class="bulb"></i>YouTube</button>
+      <button class="lamp checking" id="lamp-bili" title="检测中…"><i class="bulb"></i><i class="excl">!</i>哔哩哔哩</button>
+      <button class="lamp checking" id="lamp-yt" title="检测中…"><i class="bulb"></i><i class="excl">!</i>YouTube</button>
       <button class="mlink" id="lnk-login">登录管理</button>
       <button class="mlink" id="lnk-dir">下载目录</button>
     </div>
@@ -312,18 +360,23 @@ a { cursor: pointer; }
       <div class="qrbox" id="qrbox"></div>
       <div class="msg" id="qr-msg" style="text-align:center"></div>
     </div>
+    <div id="bili-accounts"></div>
 
     <div class="acct" id="acct-yt">
       <i class="bulb"></i>
       <div class="ainfo"><b>YouTube</b><small id="yt-state">检测中…</small></div>
-      <button class="mbtn ghost" id="btn-yt-action">导入 cookies</button>
+      <button class="mbtn ghost" id="btn-yt-action">添加账号</button>
     </div>
-    <div id="yt-area" hidden style="margin-top:14px">
-      <div class="sub">浏览器安装 Get cookies.txt 类扩展，在 youtube.com 页面导出 Netscape 格式后粘贴：</div>
+    <div id="yt-add-area" hidden style="margin-top:14px">
+      <div class="sub">从已登录 YouTube 的浏览器一键导入（推荐）：</div>
+      <div class="cap-row" id="cap-browsers"></div>
+      <div class="msg" id="cap-msg"></div>
+      <div class="sub" style="margin-top:14px">或手动粘贴 cookies.txt（Netscape 格式）：</div>
       <textarea id="yt-text" placeholder="# Netscape HTTP Cookie File ..."></textarea>
       <div class="btnrow"><button class="mbtn ghost" id="btn-yt">导入 cookies</button></div>
       <div class="msg" id="yt-msg"></div>
     </div>
+    <div id="yt-accounts"></div>
   </div>
 </div>
 
@@ -415,13 +468,50 @@ $("cf-cancel").onclick = () => settleConfirm(false);
 $("cf-x").onclick = () => settleConfirm(false);
 
 /* ---------- 刊头：登录 + 网络 ---------- */
-let authState = { bilibili: false, youtube: false };
+let authState = { bilibili: false, youtube: false, accounts: { bilibili: [], youtube: [] } };
 
 async function refreshAuth() {
   try {
     authState = await api("/auth/status");
+    if (!authState.accounts) authState.accounts = { bilibili: [], youtube: [] };
     renderAcct();
   } catch (e) { /* 服务未就绪时忽略 */ }
+}
+
+function renderAccountList(containerId, platform) {
+  const box = $(containerId);
+  const list = authState.accounts[platform] || [];
+  if (!list.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="acclist">` + list.map(a => {
+    const invalid = !a.valid;
+    const isActive = a.active && !invalid;
+    return `<div class="accrow${a.active ? " active" : ""}">
+      <span class="dot" style="${invalid ? "background:var(--red)" : ""}"></span>
+      <span class="aname">${esc(a.name)}${invalid ? "（已失效，请重新登录）" : ""}</span>
+      ${isActive ? `<span class="abadge">使用中</span>` : `<span class="abadge off">未启用</span>`}
+      <span class="aops">
+        ${isActive ? "" : `<button class="abtn" data-act="activate" data-id="${a.id}">切换</button>`}
+        <button class="abtn" data-act="delete" data-id="${a.id}">删除</button>
+      </span>
+    </div>`;
+  }).join("") + `</div>`;
+  box.querySelectorAll(".abtn").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute("data-id");
+      const act = btn.getAttribute("data-act");
+      if (act === "delete") {
+        const ok = await askConfirm("删除这个账号的登录数据？", { okText: "删 除", danger: true });
+        if (!ok) return;
+      }
+      try {
+        await api("/auth/account/" + act, { method: "POST", body: { platform, account_id: id } });
+        toast(act === "delete" ? "已删除" : "已切换", "ok");
+        refreshAuth();
+      } catch (e) {
+        toast(e.message, "err");
+      }
+    };
+  });
 }
 
 function renderAcct() {
@@ -429,12 +519,13 @@ function renderAcct() {
   $("acct-yt").className = "acct" + (authState.youtube ? " ok" : "");
   $("bili-state").textContent = authState.bilibili ? "已登录 · 高清晰度已解锁" : "未登录 · 480P 封顶";
   $("yt-state").textContent = authState.youtube ? "已登录 · 受限内容已解锁" : "未登录 · 普通视频可直接下载";
-  $("btn-bili-action").textContent = authState.bilibili ? "退出登录" : "扫码登录";
-  $("btn-yt-action").textContent = authState.youtube ? "退出登录" : "导入 cookies";
+  $("btn-bili-action").textContent = authState.bilibili ? "退出当前账号" : "扫码登录";
+  $("btn-yt-action").textContent = authState.youtube ? "退出当前账号" : "添加账号";
   $("btn-bili-action").classList.toggle("danger", authState.bilibili);
   $("btn-yt-action").classList.toggle("danger", authState.youtube);
   $("bili-qr-area").hidden = authState.bilibili;
-  $("yt-area").hidden = authState.youtube;
+  renderAccountList("bili-accounts", "bilibili");
+  renderAccountList("yt-accounts", "youtube");
 }
 
 async function doLogout(path, okText) {
@@ -447,17 +538,28 @@ async function doLogout(path, okText) {
   }
 }
 
+function setLamp(el, ok, tip) {
+  el.className = "lamp " + (ok ? "ok" : "err");
+  el.title = tip + "（点击重测）";
+}
+
 async function refreshNet() {
+  const lb = $("lamp-bili"), ly = $("lamp-yt");
+  lb.classList.add("checking");
+  ly.classList.add("checking");
   try {
     const n = await api("/net/status");
-    const lb = $("lamp-bili"), ly = $("lamp-yt");
-    lb.className = "lamp " + (n.bilibili.ok ? "ok" : "err");
-    lb.title = n.bilibili.ok ? `B站可达 · ${n.bilibili.latency_ms}ms（点击重测）` : `B站不可达：${n.bilibili.error || ""}（点击重测）`;
-    ly.className = "lamp " + (n.youtube.ok ? "ok" : "err");
-    ly.title = n.youtube.ok
-      ? `YouTube 可达 · ${n.youtube.via === "proxy" ? "系统代理 " + n.proxy.server : "直连"} · ${n.youtube.latency_ms}ms（点击重测）`
-      : `YouTube 不可达：${n.youtube.error || "超时"}（点击重测）`;
-  } catch (e) { /* ignore */ }
+    setLamp(lb, n.bilibili.ok, n.bilibili.ok ? `B站可达 · ${n.bilibili.latency_ms}ms` : `未连接 · ${n.bilibili.error || "无法访问 B 站"}`);
+    setLamp(ly, n.youtube.ok, n.youtube.ok
+      ? `YouTube 可达 · ${n.youtube.via === "proxy" ? "系统代理 " + n.proxy.server : "直连"} · ${n.youtube.latency_ms}ms`
+      : `未连接 · ${n.youtube.error || "超时，请检查代理"}`);
+    if (n.ffmpeg === false) {
+      toast("未检测到 ffmpeg，下载后无法合并音视频。请安装 ffmpeg 并加入 PATH", "err");
+    }
+  } catch (e) {
+    setLamp(lb, false, "未连接 · 后端网络检测失败");
+    setLamp(ly, false, "未连接 · 后端网络检测失败");
+  }
 }
 
 /* ---------- 解析 ---------- */
@@ -861,12 +963,59 @@ async function importYT() {
   const text = $("yt-text").value;
   try {
     const r = await api("/auth/youtube/cookies", { method: "POST", body: { text } });
-    $("yt-msg").textContent = `导入成功，共 ${r.entries} 条 ✓`;
+    $("yt-msg").textContent = `导入成功：${r.account.name} ✓`;
     $("yt-msg").className = "msg ok";
+    $("yt-text").value = "";
+    $("yt-add-area").hidden = true;
     refreshAuth();
   } catch (e) {
     $("yt-msg").textContent = e.message;
     $("yt-msg").className = "msg err";
+  }
+}
+
+/* 浏览器 cookies 自动捕获 */
+async function loadBrowsers() {
+  const row = $("cap-browsers");
+  $("cap-msg").textContent = "";
+  try {
+    const r = await api("/auth/browsers");
+    const installed = r.browsers.filter(b => b.installed);
+    if (!installed.length) {
+      row.innerHTML = `<span class="capnone">未检测到已安装的受支持浏览器（支持 Chrome / Edge / Firefox / Brave / Vivaldi / Opera）</span>`;
+      return;
+    }
+    row.innerHTML = installed.map(b =>
+      `<button class="capbtn" data-id="${b.id}">从 ${esc(b.label)} 导入</button>`
+    ).join("");
+    row.querySelectorAll(".capbtn").forEach(btn => {
+      btn.onclick = () => captureBrowser(btn);
+    });
+  } catch (e) {
+    row.innerHTML = `<span class="capnone">浏览器检测失败：${esc(e.message)}</span>`;
+  }
+}
+
+async function captureBrowser(btn) {
+  const id = btn.getAttribute("data-id");
+  const label = btn.textContent;
+  $("cap-msg").textContent = `正在从 ${label.replace("从 ", "").replace(" 导入", "")} 读取 cookies，可能弹出系统授权…`;
+  $("cap-msg").className = "msg";
+  row_disable(true);
+  function row_disable(dis) {
+    document.querySelectorAll("#cap-browsers .capbtn").forEach(b => { b.disabled = dis; });
+  }
+  try {
+    const r = await api(`/auth/youtube/capture/${encodeURIComponent(id)}`, { method: "POST" });
+    $("cap-msg").textContent = `导入成功：${r.account.name} ✓`;
+    $("cap-msg").className = "msg ok";
+    $("yt-add-area").hidden = true;
+    refreshAuth();
+  } catch (e) {
+    $("cap-msg").textContent = e.message;
+    $("cap-msg").className = "msg err";
+  } finally {
+    row_disable(false);
   }
 }
 
@@ -885,7 +1034,10 @@ $("btn-bili-action").onclick = () => {
 };
 $("btn-yt-action").onclick = () => {
   if (authState.youtube) doLogout("/auth/youtube/logout", "已退出 YouTube 登录");
-  else { $("yt-area").hidden = false; $("yt-text").focus(); }
+  else {
+    $("yt-add-area").hidden = !$("yt-add-area").hidden;
+    if (!$("yt-add-area").hidden) loadBrowsers();
+  }
 };
 $("btn-yt").onclick = importYT;
 $("btn-close").onclick = () => {

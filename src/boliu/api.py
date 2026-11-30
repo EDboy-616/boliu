@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from . import auth, config, fsbrowse, guard, history, netcheck, resolver
-from .tasks import TaskManager
+from .tasks import TaskManager, _locate_ffmpeg
 
 router = APIRouter(prefix="/api")
 manager = TaskManager()
@@ -92,6 +92,45 @@ def auth_status() -> dict:
     return auth.login_status()
 
 
+@router.get("/auth/browsers")
+def auth_browsers() -> dict:
+    """本机已安装的浏览器列表（供 YouTube cookies 自动捕获选择）。"""
+    return {"browsers": auth.detect_browsers()}
+
+
+@router.post("/auth/youtube/capture/{browser_id}")
+def yt_capture(browser_id: str) -> dict:
+    """从本机浏览器自动捕获 YouTube 登录 cookie，存为新账号。"""
+    try:
+        account = auth.capture_browser_cookies(browser_id)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    return {"ok": True, "account": account}
+
+
+class AccountActionBody(BaseModel):
+    platform: str
+    account_id: str
+
+
+@router.post("/auth/account/activate")
+def account_activate(body: AccountActionBody) -> dict:
+    if body.platform not in ("bilibili", "youtube"):
+        raise HTTPException(status_code=400, detail="未知平台")
+    if not auth.activate_account(body.platform, body.account_id):
+        raise HTTPException(status_code=404, detail="账号不存在")
+    return {"ok": True}
+
+
+@router.post("/auth/account/delete")
+def account_delete(body: AccountActionBody) -> dict:
+    if body.platform not in ("bilibili", "youtube"):
+        raise HTTPException(status_code=400, detail="未知平台")
+    if not auth.delete_account(body.platform, body.account_id):
+        raise HTTPException(status_code=404, detail="账号不存在")
+    return {"ok": True}
+
+
 @router.get("/net/status")
 def net_status() -> dict:
     """系统代理 + 两站连通性（前端顶栏徽标展示，无用户配置项）。"""
@@ -100,6 +139,7 @@ def net_status() -> dict:
         "proxy": {"enabled": bool(proxy), "server": proxy},
         "youtube": netcheck.check_youtube(proxy),
         "bilibili": netcheck.check_bilibili(),
+        "ffmpeg": _locate_ffmpeg() is not None,
     }
 
 
@@ -126,22 +166,30 @@ def bili_poll(key: str) -> dict:
 @router.post("/auth/youtube/cookies")
 def yt_cookies(body: YtCookiesBody) -> dict:
     try:
-        count = auth.import_youtube_cookies(body.text)
+        account = auth.import_youtube_cookies(body.text)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    return {"ok": True, "entries": count}
+    return {"ok": True, "account": account}
 
 
 @router.post("/auth/bilibili/logout")
 def bili_logout() -> dict:
-    auth.logout_bili()
-    return {"ok": True}
+    """退出当前 active 的 B 站账号（删除其 cookies）。"""
+    removed = False
+    for acc in auth.list_accounts("bilibili"):
+        if acc["active"]:
+            removed = auth.delete_account("bilibili", acc["id"])
+    return {"ok": True, "removed": removed}
 
 
 @router.post("/auth/youtube/logout")
 def yt_logout() -> dict:
-    auth.logout_yt()
-    return {"ok": True}
+    """退出当前 active 的 YouTube 账号（删除其 cookies）。"""
+    removed = False
+    for acc in auth.list_accounts("youtube"):
+        if acc["active"]:
+            removed = auth.delete_account("youtube", acc["id"])
+    return {"ok": True, "removed": removed}
 
 
 @router.get("/config")

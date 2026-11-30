@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import threading
 import time
 import uuid
@@ -12,6 +13,40 @@ from urllib.parse import urlparse
 import yt_dlp
 
 from . import auth, history, netcheck, sync
+
+# ffmpeg 可执行文件名 → 备选查找路径（PATH 找不到时依次探测）。
+# FormatFactory 等软件自带完整 ffmpeg，装了它的机器没有独立安装也能用。
+_FFMPEG_FALLBACKS = [
+    Path("C:/APP/FormatFactory/ffmpeg.exe"),
+    Path("C:/ffmpeg/bin/ffmpeg.exe"),
+    Path.home() / "scoop/shims/ffmpeg.exe",
+    Path.home() / "AppData/Local/Microsoft/WinGet/Links/ffmpeg.exe",
+]
+
+
+def _locate_ffmpeg() -> str | None:
+    """返回可用的 ffmpeg 路径；找不到返回 None（任务会拿到明确报错）。"""
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    for cand in _FFMPEG_FALLBACKS:
+        try:
+            if cand.is_file():
+                return str(cand)
+        except OSError:
+            continue
+    return None
+
+
+def _friendly_error(message: str) -> str:
+    """把 yt-dlp 常见英文报错翻译成用户能直接行动的中文提示。"""
+    if "ffmpeg is not installed" in message:
+        return "未找到 ffmpeg，无法合并音视频。请安装 ffmpeg 并加入 PATH 后重试"
+    if "Failed to resolve" in message or "getaddrinfo failed" in message:
+        return "域名解析失败，请检查网络连接后重试"
+    if "not available" in message and "requested format" in message.lower():
+        return "所选清晰度当前不可用（可能需要登录或该视频已限制），请换一档重试"
+    return message
 
 
 class TaskManager:
@@ -117,6 +152,9 @@ class TaskManager:
         proxy = netcheck.system_proxy()
         if proxy:
             opts["proxy"] = proxy
+        ffmpeg = _locate_ffmpeg()
+        if ffmpeg:
+            opts["ffmpeg_location"] = ffmpeg
 
         try:
             self._update(task_id, status="downloading")
@@ -148,7 +186,7 @@ class TaskManager:
         except yt_dlp.utils.YoutubeDLError as exc:
             cancelled = task_id in self._cancels
             self._cancels.discard(task_id)
-            message = str(exc).replace("ERROR:", "").strip()
+            message = _friendly_error(str(exc).replace("ERROR:", "").strip())
             status = "cancelled" if cancelled else "error"
             self._update(task_id, status=status,
                          error=message[:300] or ("已取消" if cancelled else "下载失败"))

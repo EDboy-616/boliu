@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 项目概述
+
+boliu 捕流 — 本地运行的 YouTube / 哔哩哔哩视频下载工具（中文界面）。FastAPI 后端 + 原生 JS 单页前端，下载内核为 yt-dlp（Python API 调用，非 subprocess），合并依赖 PATH 中的 ffmpeg。
+
+## 常用命令
+
+```powershell
+# 安装（开发模式）
+py -m venv .venv
+.venv\Scripts\python.exe -m pip install -e .
+
+# 启动（监听 127.0.0.1:8765，自动打开浏览器）
+.venv\Scripts\python.exe -m boliu.main
+
+# 运行全部单元测试（unittest，非 pytest）
+.venv\Scripts\python.exe -m unittest discover -s tests
+
+# 运行单个测试模块
+.venv\Scripts\python.exe -m unittest tests.test_resolver
+```
+
+数据（cookies / 历史 / 配置）存于 `data/`（已 gitignore）。
+
+## 架构
+
+请求流：`web/index.html`（前端单页，无框架无构建）→ `api.py`（FastAPI 路由，前缀 `/api`）→ 各功能模块。`main.py` 仅做装配与启动。
+
+核心模块分工：
+
+- **guard.py** — 所有用户提交 URL 必先过 `guard.validate_video_url()`（scheme / 域名白名单 / 拒绝 IP 字面量）；后端自身出站请求过 `validate_outbound_url()`（仅 https + passport.bilibili.com + 解析 IP 必须公网）。新增涉及外部 URL / 请求的功能时沿用这套校验。
+- **resolver.py** — 解析视频元数据与清晰度档位，生成下载 selector。**关键约束**：B站用固定 `format_id`（quality id 跨请求稳定），YouTube 必须用 height/fps 语义化 selector + 三级 fallback（YouTube 的 format_id 跨请求不稳定，解析与下载是两次独立解析）。selector 均含音轨兜底。改动此处时保留这一设计。
+- **tasks.py** — `TaskManager` 线程池队列（2 并发），进度经 `_update` 回写带锁的任务字典；终态（完成/失败/取消）统一写入 history。取消机制靠 progress hook 中检查 `_cancels` 抛 `DownloadCancelled`。
+- **netcheck.py** — 系统代理（Windows 注册表）自动读取：有代理则 yt-dlp 与 YouTube 请求都走代理；B站 passport 请求显式禁代理直连。无用户配置项，这是有意设计。
+- **auth.py** — 多账号登录态管理：每平台多账号（`data/accounts/` 每账号一个 cookies 文件 + `data/accounts.json` 索引，active 标记生效者）。B站扫码登录（passport 二维码 + nav 接口取昵称）；YouTube 支持从本机浏览器自动捕获 cookies（yt-dlp 能力，浏览器运行中会锁库需提示退出）与手动粘贴 cookies.txt 兜底。登录态校验按登录特征 cookie（B站 SESSDATA / YouTube SID 等），不能只看"有无 cookie"（浏览器匿名 cookie 也会存在）。`cookiefile_for_host()` 按域名挑 active 账号。索引读写全程持 `_IDX_LOCK` 且原子落盘。
+- **sync.py** — 下载完成后 ffprobe 检测音视频 start_time 偏差，超 0.08s 用 ffmpeg `-c copy` 重封装修正（不重编码）。
+- **history.py / config.py / fsbrowse.py** — 历史持久化（JSON）、路径配置、本地目录浏览（前端图形化选目录）。
+
+## 安全设计（不可回退的约定）
+
+- 仅监听 loopback，无外网暴露面
+- 文件删除 / 另存为只允许针对历史记录中登记过的路径，前端不能传任意路径
+- 前端无法通过 API 绕过 guard 校验下载任意站点
+
+## 前端
+
+`web/index.html` 是唯一前端文件（约 900 行，含 CSS/JS）。瑞士国际主义风格（白底、黑红线、大号黑体标题），中文文案。改 UI 时保持该风格与既有 CSS 变量（`--red: #e30613` 等）。弹窗为自制组件，不用浏览器原生对话框。
+
+## 代码风格
+
+- Python：类型注解齐全，docstring 用中文说明设计意图（尤其是"为什么这样做"的踩坑记录）
+- 错误信息面向用户展示，用中文直接落任务行（"连接不通直说"原则）
