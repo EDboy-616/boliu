@@ -16,6 +16,8 @@
   --line-faint: #eeeeee;
   --red: #e30613;
   --green: #0f8a3d;
+  /* 进度条品牌渐变：深红 → 品牌红 → 橙红 */
+  --bar-grad: linear-gradient(90deg, #7c0009 0%, #e30613 52%, #ff6a3d 100%);
 }
 * { box-sizing: border-box; }
 body {
@@ -132,36 +134,37 @@ a { cursor: pointer; }
 .qlabel .ops { margin-left: auto; letter-spacing: 0; }
 .qlabel .ops a { color: var(--ink3); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; margin-left: 14px; }
 .qlabel .ops a:hover { color: var(--red); }
-.qrow { display: flex; align-items: center; gap: 20px; padding: 13px 0; border-bottom: 1px solid var(--line-faint); }
+/* 三行式：标题 / 满宽进度条 / 数值与操作——进度条始终占满整行，不再受固定宽度限制 */
+.qrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 0; border-bottom: 1px solid var(--line-faint); }
 .qrow:last-child { border-bottom: none; }
-.qrow .qname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
+.qrow .qname { flex: 1 1 100%; min-width: 0; font-size: 14px; font-weight: 600; }
 .qrow .qname small { font-size: 11px; color: var(--ink3); margin-left: 10px; font-weight: 400; letter-spacing: 1px; }
 .qrow .qname .errmsg { display: block; color: var(--red); font-size: 12px; font-weight: 400; white-space: normal; margin-top: 2px; }
-.qrow .qtrack { width: 320px; max-width: 38vw; height: 10px; background: var(--line-faint); position: relative; flex-shrink: 0; border-radius: 5px; overflow: hidden; }
-.qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); transition: width .4s ease-out; }
+.qrow .qtrack { flex: 1 1 100%; width: auto; max-width: none; height: 18px; background: var(--line-faint); position: relative; overflow: hidden; }
+.qrow .qtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bar-grad); transition: width 1.05s linear; }
 /* 动效只属于进行中：下载（能量粒子）与合并/校准（斜纹滚动）。完成态一律静态。 */
-/* 下载中：能量粒子——细光点沿条体向右漂浮（方案 06） */
-.qrow.running .qtrack i { background: linear-gradient(90deg, #c90510, #e30613); }
+/* 下载中：能量粒子——光点沿条体向右漂浮（尺寸放大 + 辉光，保证一颗颗看得清） */
+/* 进行中：品牌渐变沿用基础规则（--bar-grad），这里只叠加粒子与动效 */
 .qrow.running .qtrack i::after {
   content: ""; position: absolute; inset: 0;
   background-image:
-    radial-gradient(circle 2px at 12% 30%, rgba(255,255,255,.9), transparent 60%),
-    radial-gradient(circle 1.5px at 32% 70%, rgba(255,255,255,.7), transparent 60%),
-    radial-gradient(circle 2px at 55% 40%, rgba(255,255,255,.8), transparent 60%),
-    radial-gradient(circle 1.5px at 74% 65%, rgba(255,255,255,.6), transparent 60%),
-    radial-gradient(circle 2px at 90% 35%, rgba(255,255,255,.85), transparent 60%);
-  background-size: 45px 10px;
-  animation: qenergy 1.9s linear infinite;
+    radial-gradient(circle 5px at 12% 50%, rgba(255,255,255,1) 0 30%, transparent 72%),
+    radial-gradient(circle 4px at 36% 30%, rgba(255,255,255,.85) 0 30%, transparent 72%),
+    radial-gradient(circle 5px at 60% 60%, rgba(255,255,255,.95) 0 30%, transparent 72%),
+    radial-gradient(circle 4px at 84% 36%, rgba(255,255,255,.85) 0 30%, transparent 72%);
+  background-size: 60px 18px;
+  filter: drop-shadow(0 0 2.5px rgba(255,255,255,.7));
+  animation: qenergy 1.4s linear infinite;
 }
-@keyframes qenergy { 0% { background-position: 0 0; } 100% { background-position: 45px 0; } }
+@keyframes qenergy { 0% { background-position: 0 0; } 100% { background-position: 60px 0; } }
 /* 不定进度阶段（合并/校准）：斜纹滚动 */
-.qrow.indet .qtrack i { width: 100% !important; background: repeating-linear-gradient(100deg, var(--red) 0 14px, #f3545e 14px 28px) !important; background-size: 56px 100% !important; animation: qindet 1.1s linear infinite; }
+.qrow.indet .qtrack i { width: 100% !important; background: repeating-linear-gradient(100deg, #e30613 0 14px, #ff6a3d 14px 28px) !important; background-size: 56px 100% !important; animation: qindet 1.1s linear infinite; }
 @keyframes qindet {
   0% { background-position: 0 0; }
   100% { background-position: 56px 0; }
 }
 /* 完成：满条静态纯色，无任何动画/高光/纹理 */
-.qrow.done .qtrack i, .qrow.hist-done .qtrack i { width: 100% !important; background: var(--red) !important; transition: none; }
+.qrow.done .qtrack i, .qrow.hist-done .qtrack i { width: 100% !important; background: var(--bar-grad) !important; transition: none; }
 .qrow.done .qtrack i::after, .qrow.hist-done .qtrack i::after { content: none; }
 @media (prefers-reduced-motion: reduce) {
   .qrow.running .qtrack i::after { animation: none; }
@@ -171,7 +174,7 @@ a { cursor: pointer; }
 .qrow .qnum small { font-size: 11px; color: var(--ink3); display: block; letter-spacing: 1px; font-weight: 400; }
 .qrow.done .qname { color: var(--ink2); }
 .qrow.done .qnum { color: var(--green); }
-.qrow .qops { flex-shrink: 0; display: flex; gap: 12px; }
+.qrow .qops { flex-shrink: 0; display: flex; gap: 12px; margin-left: auto; }
 .qrow .qops a { color: var(--ink3); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
 .qrow .qops a:hover { color: var(--red); }
 .qrow .qops a.danger:hover { color: var(--red); }
@@ -286,11 +289,7 @@ a { cursor: pointer; }
   .searchline button { padding: 12px 0; }
   #stage.show { flex-direction: column; }
   .poster { width: 100%; height: 52vw; max-height: 320px; }
-  .qrow { flex-wrap: wrap; row-gap: 10px; }
-  .qrow .qname { flex: 1 1 100%; white-space: normal; }
-  .qrow .qtrack { flex: 1 1 100%; width: auto; max-width: none; }
   .qrow .qnum { min-width: 72px; }
-  .qrow .qops { margin-left: auto; }
   .wrap { padding: 14px 14px 48px; }
 }
 </style>
@@ -800,6 +799,9 @@ function clearParse() {
 /* ---------- 队列 ---------- */
 const RUNNING = ["queued", "downloading", "merging", "syncing"];
 const STATUS_TEXT = { queued: "排队中", downloading: "下载中", merging: "合并中", syncing: "音画校准" };
+// 任务 id → 行内 DOM 引用。轮询时原地更新，不重建元素，
+// 否则宽度永远是"新建即跳到目标值"，CSS transition 不会生效（用户看到的跳变）。
+const queueRows = new Map();
 
 let lastFinished = null;
 async function pollTasks() {
@@ -812,7 +814,7 @@ async function pollTasks() {
       loadHistory();
     }
   } catch (e) { /* ignore */ }
-  setTimeout(pollTasks, 1200);
+  setTimeout(pollTasks, 1000);
 }
 
 function fmtSpeed(n) { return n ? fmtSize(n) + "/s" : ""; }
@@ -826,25 +828,51 @@ function renderQueue(tasks) {
   const running = tasks.filter(t => RUNNING.includes(t.status));
   $("queue-sec").style.display = running.length ? "" : "none";
   const box = $("queue");
-  box.innerHTML = "";
+  const seen = new Set();
   running.forEach(t => {
-    const div = document.createElement("div");
+    seen.add(t.id);
+    let row = queueRows.get(t.id);
+    if (!row) {
+      // 首次出现：建行并只绑定一次事件；之后每轮只更新内容与宽度
+      const el = document.createElement("div");
+      el.className = "qrow running";
+      el.innerHTML = `
+        <div class="qname"><span class="qtitle"></span><small class="qlabel"></small></div>
+        <div class="qtrack"><i></i></div>
+        <div class="qnum"><span class="qpct">0%</span><small class="qmeta"></small></div>
+        <div class="qops"><a data-act="cancel">取消</a></div>
+      `;
+      el.querySelector('[data-act="cancel"]').onclick = () =>
+        api(`/downloads/${t.id}/cancel`, { method: "POST" }).catch(e => toast(e.message, "err"));
+      row = {
+        el,
+        title: el.querySelector(".qtitle"),
+        label: el.querySelector(".qlabel"),
+        fill: el.querySelector(".qtrack i"),
+        pct: el.querySelector(".qpct"),
+        meta: el.querySelector(".qmeta"),
+      };
+      queueRows.set(t.id, row);
+      box.appendChild(el);
+    }
     const indet = t.status === "merging" || t.status === "syncing";
-    div.className = "qrow running" + (indet ? " indet" : "");
-    const meta = t.status === "downloading"
+    row.el.className = "qrow running" + (indet ? " indet" : "");
+    row.title.textContent = t.title || t.url;
+    row.label.textContent = t.quality_label || "";
+    row.label.style.display = t.quality_label ? "" : "none";
+    row.pct.textContent = Math.round(Math.min(100, t.percent || 0)) + "%";
+    row.meta.textContent = t.status === "downloading"
       ? `${fmtSpeed(t.speed)} · 剩余 ${fmtEta(t.eta) || "—"}`
       : (t.status === "merging" && t.audio_only ? "转码中" : STATUS_TEXT[t.status] || t.status);
-    const pct = Math.min(100, t.percent || 0);
-    div.innerHTML = `
-      <div class="qname">${esc(t.title || t.url)}${t.quality_label ? `<small>${esc(t.quality_label)}</small>` : ""}</div>
-      <div class="qtrack"><i style="width:${pct}%"></i></div>
-      <div class="qnum">${Math.round(pct)}%<small>${esc(meta)}</small></div>
-      <div class="qops"><a data-act="cancel">取消</a></div>
-    `;
-    div.querySelector('[data-act="cancel"]').onclick = () =>
-      api(`/downloads/${t.id}/cancel`, { method: "POST" }).catch(e => toast(e.message, "err"));
-    box.appendChild(div);
+    if (!indet) row.fill.style.width = Math.min(100, t.percent || 0) + "%";
   });
+  // 已结束 / 已不在列表的任务：移除行，避免遗留
+  for (const [id, row] of queueRows) {
+    if (!seen.has(id)) {
+      row.el.remove();
+      queueRows.delete(id);
+    }
+  }
 }
 
 /* ---------- 历史 ---------- */
