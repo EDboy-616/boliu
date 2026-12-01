@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boliu 捕流 — 本地视频下载工具</title>
+<meta name="description" content="boliu 捕流：本地运行的哔哩哔哩 / YouTube 视频下载工具。粘贴链接、选清晰度、自动校准音画；文件只落在你的电脑上。">
+<meta property="og:title" content="boliu 捕流 — 本地视频下载工具">
+<meta property="og:description" content="哔哩哔哩 / YouTube 本地下载工具。免装 Python，ffmpeg 内置，仅监听 127.0.0.1。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://edboy-616.github.io/boliu/">
+<meta property="og:image" content="https://edboy-616.github.io/boliu/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23e30613'/%3E%3Cpath d='M20 16h18a10 10 0 0 1 0 20H28v12h-8V16zm8 8v4h10a2 2 0 0 0 0-4H28z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --muted: #6b6b6b;
+    --line: #d7d7d7;
+    --paper: #ffffff;
+    --red: #e30613;
+    --max: 1080px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { color: var(--red); }
+  .wrap { width: min(100% - 48px, var(--max)); margin: 0 auto; }
+  .eyebrow {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .top {
+    border-bottom: 2px solid var(--ink);
+    background: rgba(255,255,255,.94);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(8px);
+  }
+  .top-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 64px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+  }
+  .brand b { font-size: 17px; }
+  .brand span { color: var(--muted); font-size: 12px; letter-spacing: .18em; }
+  nav { display: flex; align-items: center; gap: 22px; font-size: 13px; font-weight: 600; }
+  nav a { color: var(--muted); }
+  nav a:hover { color: var(--ink); }
+  .hero { padding: 92px 0 64px; display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: end; }
+  h1 {
+    margin: 0 0 24px;
+    font-size: clamp(52px, 9vw, 108px);
+    line-height: .94;
+    letter-spacing: -.05em;
+    font-weight: 800;
+  }
+  h1 em { color: var(--red); font-style: normal; }
+  .lede { max-width: 620px; margin: 0 0 30px; color: #333; font-size: 18px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 2px solid var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    transition: background .18s ease, color .18s ease;
+  }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.primary:hover { background: var(--red); border-color: var(--red); color: #fff; }
+  .btn:not(.primary):hover { background: var(--ink); color: #fff; }
+  .note { margin: 18px 0 0; color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+  .hero-side { border-left: 1px solid var(--line); padding-left: 24px; }
+  .hero-side dl { margin: 0; }
+  .hero-side div { padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .hero-side dt { color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+  .hero-side dd { margin: 3px 0 0; font-weight: 700; font-size: 15px; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 0 0 82px; }
+  .shot { margin: 0; border-top: 2px solid var(--ink); padding-top: 18px; }
+  .shot img { border: 1px solid var(--line); background: #fafafa; }
+  .shot figcaption { margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .shot figcaption b { color: var(--ink); }
+  .section { padding: 78px 0; border-top: 1px solid var(--line); }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 38px; }
+  h2 { margin: 0; font-size: clamp(28px, 4vw, 44px); line-height: 1.12; letter-spacing: -.03em; font-weight: 800; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--line); }
+  .feature { padding: 24px 22px 24px 0; border-bottom: 1px solid var(--line); }
+  .feature + .feature { padding-left: 22px; border-left: 1px solid var(--line); }
+  .feature .num { color: var(--red); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+  .feature h3 { margin: 14px 0 8px; font-size: 17px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 14px; }
+  .alt { background: #f7f7f5; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+  .steps li { border-top: 2px solid var(--ink); padding-top: 18px; }
+  .steps .num { color: var(--red); font-size: 13px; font-weight: 800; letter-spacing: .12em; }
+  .steps h3 { margin: 12px 0 8px; font-size: 18px; }
+  .steps p { margin: 0; color: var(--muted); font-size: 14px; }
+  .steps code, .faq code { background: var(--ink); color: #fff; padding: 2px 6px; font-size: .92em; }
+  .guard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+  .guard article { border-top: 2px solid var(--red); padding-top: 18px; }
+  .guard h3 { margin: 0 0 8px; font-size: 17px; }
+  .guard p { margin: 0; color: var(--muted); font-size: 14px; }
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+  details { border-top: 1px solid var(--line); padding: 18px 0; }
+  summary { cursor: pointer; font-weight: 700; font-size: 15px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--red); font-weight: 400; }
+  details[open] summary::after { content: "−"; }
+  details p { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+  footer { border-top: 2px solid var(--ink); padding: 30px 0 46px; }
+  .foot { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; color: var(--muted); font-size: 12px; }
+  .foot a:hover { color: var(--ink); }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; padding-top: 64px; gap: 32px; }
+    .hero-side { border-left: 0; border-top: 2px solid var(--ink); padding: 8px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+    .hero-side div { border-bottom: 1px solid var(--line); }
+    .grid4 { grid-template-columns: 1fr 1fr; }
+    .feature:nth-child(3) { padding-left: 0; border-left: 0; }
+    .steps, .guard { grid-template-columns: 1fr; }
+    .faq { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { width: min(100% - 32px, var(--max)); }
+    nav { gap: 14px; }
+    nav a.hide-sm { display: none; }
+    .shots { grid-template-columns: 1fr; padding-bottom: 56px; }
+    .grid4 { grid-template-columns: 1fr; }
+    .feature, .feature + .feature { padding-left: 0; border-left: 0; }
+    .hero-side { grid-template-columns: 1fr; }
+    .section { padding: 56px 0; }
+    .foot { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="./"><b>BOLIU</b><span>捕流</span></a>
+    <nav aria-label="主导航">
+      <a class="hide-sm" href="#features">功能</a>
+      <a class="hide-sm" href="#start">上手</a>
+      <a class="hide-sm" href="#faq">FAQ</a>
+      <a href="https://github.com/EDboy-616/boliu">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div>
+      <p class="eyebrow">LOCAL-FIRST · WINDOWS 10 / 11</p>
+      <h1>把视频，<br><em>收进硬盘。</em></h1>
+      <p class="lede">哔哩哔哩与 YouTube 的本地下载工具。粘贴链接、选清晰度、自动校准音画。文件只落在你自己的电脑上。</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/EDboy-616/boliu/releases/latest">下载 Windows 便携版</a>
+        <a class="btn" href="https://github.com/EDboy-616/boliu">查看源码</a>
+      </div>
+      <p class="note">免装 Python · ffmpeg 已内置 · 仅监听 127.0.0.1</p>
+    </div>
+    <aside class="hero-side" aria-label="项目信息">
+      <dl>
+        <div><dt>下载内核</dt><dd>yt-dlp</dd></div>
+        <div><dt>界面</dt><dd>瑞士国际主义</dd></div>
+        <div><dt>数据</dt><dd>全部在本机</dd></div>
+        <div><dt>许可证</dt><dd>MIT</dd></div>
+      </dl>
+    </aside>
+  </section>
+
+  <section class="shots wrap" aria-label="界面截图">
+    <figure class="shot">
+      <img src="screenshot.jpg" width="540" height="890" alt="boliu 主界面：链接输入、清晰度档位与预估体积" loading="lazy">
+      <figcaption><b>主界面</b> / 粘贴链接 → 选清晰度 → 开始下载</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="screenshot-progress.jpg" width="540" height="890" alt="boliu 下载队列与历史：满宽进度条与完成状态" loading="lazy">
+      <figcaption><b>队列与历史</b> / 实时进度、速度、剩余时间，完成态留档</figcaption>
+    </figure>
+  </section>
+
+  <section id="features" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">FEATURES</p>
+          <h2>够用的下载器，<br>不多一分。</h2>
+        </div>
+      </div>
+      <div class="grid4">
+        <article class="feature">
+          <span class="num">01</span>
+          <h3>双平台解析</h3>
+          <p>YouTube 与哔哩哔哩，B站支持 b23.tv 短链；直接粘贴分享文案也能自动提取链接。</p>
+        </article>
+        <article class="feature">
+          <span class="num">02</span>
+          <h3>清晰度与体积</h3>
+          <p>列出全部档位，标注编码与预估体积；B站未登录时标出需登录档位。</p>
+        </article>
+        <article class="feature">
+          <span class="num">03</span>
+          <h3>登录态管理</h3>
+          <p>B站扫码登录；YouTube 从本机浏览器捕获 cookies。多账号一键切换。</p>
+        </article>
+        <article class="feature">
+          <span class="num">04</span>
+          <h3>音画自动校准</h3>
+          <p>下载完成后检测音视频起点偏差，超过阈值用 ffmpeg 重封装对齐，不重编码。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="start" class="section alt">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">GET STARTED</p>
+          <h2>三步，开始下载。</h2>
+        </div>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="num">01</span>
+          <h3>下载便携包</h3>
+          <p>到 <a href="https://github.com/EDboy-616/boliu/releases/latest">Releases</a> 下载最新 <code>win64.zip</code>。</p>
+        </li>
+        <li>
+          <span class="num">02</span>
+          <h3>解压并启动</h3>
+          <p>解压到可写目录，双击 <code>boliu.exe</code>；浏览器自动打开界面。</p>
+        </li>
+        <li>
+          <span class="num">03</span>
+          <h3>粘贴链接</h3>
+          <p>粘贴 B站 / YouTube 链接，选清晰度，开始下载。文件默认落到下载目录。</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">LOCAL BY DESIGN</p>
+          <h2>数据不出本机。</h2>
+        </div>
+      </div>
+      <div class="guard">
+        <article>
+          <h3>仅监听回环</h3>
+          <p>服务只绑定 127.0.0.1:8765，没有外网暴露面，也不依赖任何云端服务。</p>
+        </article>
+        <article>
+          <h3>凭据留在本地</h3>
+          <p>cookies、历史、配置与日志都在便携目录的 <code>data\</code> 下，不进仓库、不上传。</p>
+        </article>
+        <article>
+          <h3>出站请求受控</h3>
+          <p>只接受 http/https 与平台域名白名单；拒绝 IP 字面量，解析结果必须是公网地址。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">FAQ</p>
+          <h2>常见问题。</h2>
+        </div>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>需要安装 Python 吗？</summary>
+          <p>便携版不需要。下载 zip、解压、双击 <code>boliu.exe</code> 即可；ffmpeg 也已内置。</p>
+        </details>
+        <details>
+          <summary>Windows 提示“已保护你的电脑”？</summary>
+          <p>便携包未做代码签名，SmartScreen 会拦截。点「更多信息 → 仍要运行」即可。</p>
+        </details>
+        <details>
+          <summary>下载的文件保存在哪？</summary>
+          <p>默认在 <code>Downloads\boliu</code>；右上角「下载目录」可改。cookies / 历史 / 配置 / 日志在 <code>data\</code>。</p>
+        </details>
+        <details>
+          <summary>YouTube 提示需要登录验证？</summary>
+          <p>在「登录管理」里从本机浏览器导入 cookies（需先完全退出该浏览器），或手动粘贴 cookies.txt。</p>
+        </details>
+        <details>
+          <summary>解析失败怎么办？</summary>
+          <p>先确认网络与代理可用，再把 yt-dlp 升级到最新版；站点改版后旧内核会失效。</p>
+        </details>
+        <details>
+          <summary>这个工具合法吗？</summary>
+          <p>仅用于下载你有权保存的内容。请遵守平台条款与当地法律，不要用于侵权或商业再分发。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="brand" style="margin-bottom:8px"><b>BOLIU</b><span>捕流</span></div>
+      <div>本地运行的视频下载工具 · MIT © 2026 EDboy-616</div>
+      <div style="margin-top:6px">下载内核 <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a> · 合并与转码 <a href="https://ffmpeg.org">ffmpeg</a></div>
+    </div>
+    <div style="text-align:right">
+      <div><a href="https://github.com/EDboy-616/boliu">GitHub</a> · <a href="https://github.com/EDboy-616/boliu/releases/latest">Releases</a></div>
+      <div style="margin-top:6px">仅限下载你有权保存的内容</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

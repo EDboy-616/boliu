@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>boliu 社交预览</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    background: #fff;
+    color: #0a0a0a;
+    font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 56px;
+    padding: 62px 72px;
+    align-items: center;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; font-weight: 800; letter-spacing: .08em; }
+  .brand b { font-size: 24px; }
+  .brand span { color: #6b6b6b; font-size: 14px; letter-spacing: .2em; }
+  .eyebrow { margin: 46px 0 18px; color: #6b6b6b; font-size: 14px; font-weight: 700; letter-spacing: .16em; }
+  h1 { margin: 0; font-size: 94px; line-height: .95; letter-spacing: -.05em; font-weight: 800; }
+  h1 em { color: #e30613; font-style: normal; }
+  p { margin: 24px 0 0; max-width: 720px; color: #333; font-size: 21px; line-height: 1.55; }
+  .tags { display: flex; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
+  .tags span { border: 2px solid #0a0a0a; padding: 7px 12px; font-size: 15px; font-weight: 700; }
+  .url { margin-top: 30px; color: #6b6b6b; font-size: 16px; letter-spacing: .04em; }
+  .shot { border: 2px solid #0a0a0a; display: block; height: 516px; width: auto; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="brand"><b>BOLIU</b><span>捕流</span></div>
+    <div class="eyebrow">LOCAL-FIRST · WINDOWS 10 / 11</div>
+    <h1>把视频，<br><em>收进硬盘。</em></h1>
+    <p>哔哩哔哩 / YouTube 本地下载工具。选清晰度、自动校准音画，文件只落在你自己的电脑上。</p>
+    <div class="tags"><span>免装 Python</span><span>ffmpeg 内置</span><span>仅监听 127.0.0.1</span></div>
+    <div class="url">github.com/EDboy-616/boliu</div>
+  </div>
+  <img class="shot" src="screenshot.jpg" alt="boliu 界面">
+</body>
+</html>
