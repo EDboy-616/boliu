@@ -230,7 +230,7 @@ tests/               unittest 单元测试（65 个用例）
 .venv\Scripts\python.exe -m unittest tests.test_resolver # 单个模块
 ```
 
-CI：GitHub Actions 在 push / PR 时于 **Windows / Linux / macOS × Python 3.10 / 3.12** 六个组合跑全部单元测试（`.github/workflows/ci.yml`）。发布：push `v*` tag 触发 `.github/workflows/release.yml`，自动构建 Windows 便携包并上传 Release。
+CI：GitHub Actions 在 push / PR 时于 **Windows / Linux × Python 3.10 / 3.12** 四个组合跑全部单元测试（`.github/workflows/ci.yml`）。macOS 不在阻塞矩阵里（runner 排队不可用，产品层也未适配）。发布：push `v*` tag 触发 `.github/workflows/release.yml`，自动构建 Windows 便携包并上传 Release。
 
 ---
 

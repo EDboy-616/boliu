@@ -5,12 +5,18 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # 产品只正式支持 Windows；Linux 用来兜住纯 Python 逻辑的跨平台回归。
+        # macOS 不进阻塞矩阵：runner 排队长时间不可用，且产品层未适配。
+        os: [windows-latest, ubuntu-latest]
         python: ["3.10", "3.12"]
     runs-on: ${{ matrix.os }}
     steps:
