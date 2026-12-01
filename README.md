@@ -64,14 +64,15 @@ start.bat            一键启动（首次自动建 .venv 并装依赖）
 web/index.html       前端单页（原生 JS，瑞士国际主义风，无框架无构建）
 src/boliu/
 ├── main.py          入口：FastAPI 装配 + 自动开浏览器 + 端口占用兜底
-├── api.py           路由（解析 / 下载 / 历史 / 登录 / 网络 / 目录浏览）
+├── api.py           路由（解析 / 下载 / 历史 / 登录 / 网络 / 目录浏览 / 内核版本）
 ├── guard.py         URL 提取（分享文本 → 纯链接）+ 白名单 + SSRF 防护
 ├── resolver.py      yt-dlp 解析 → 清晰度档位 + 语义化 selector + 体积估算
-├── tasks.py         下载任务队列（线程池、进度回调、取消、终态写历史）
+├── tasks.py         下载任务队列（线程池、进度回调、取消、任务快照与中断恢复、终态写历史）
 ├── auth.py          多账号登录态（B站扫码 / YouTube 浏览器捕获与粘贴导入 / 切换删除）
 ├── netcheck.py      系统代理解析（注册表）+ 两站连通性探测
 ├── ffmpeg.py        ffmpeg / ffprobe 探测（PATH → 常见安装位置 → imageio-ffmpeg 内置）
 ├── sync.py          音画偏差检测与重封装校准（ffprobe 缺失时降级 ffmpeg）
+├── logs.py          结构化日志（data/logs/ 按天滚动，保留 7 天）
 ├── history.py       下载历史持久化（JSON）
 ├── fsbrowse.py      本地目录浏览（图形化选文件夹）
 └── config.py        路径与配置
@@ -81,6 +82,8 @@ tests/               unittest 单元测试
 - 下载内核为 **yt-dlp**（Python API 调用，非 subprocess），合并由 ffmpeg 完成
 - **B站用固定 format_id**（quality id 跨请求稳定），**YouTube 用 height/fps 语义化 selector**（format_id 跨请求不稳定，实测踩坑），两者均带音轨兜底，对格式集漂移免疫
 - **多账号存储**：`data/accounts/` 每账号一个 cookies 文件 + `data/accounts.json` 索引（active 标记生效者），索引读写持锁并原子落盘；登录态按特征 cookie 校验（B站 SESSDATA / YouTube SID 等），匿名 cookie 不误判
+- **任务快照与中断恢复**：下载中任务快照落 `data/tasks.json`，终态移除；服务重启时把遗留任务标为"中断"写进历史——下载不会凭空消失
+- **内核可观测**：`/api/kernel/version` 对比 yt-dlp 当前与 PyPI 最新版本，过期时登录管理弹窗给升级指引；日志记录每个任务终态，便于事后排查
 
 ## 安全设计
 
@@ -94,6 +97,8 @@ tests/               unittest 单元测试
 ```powershell
 .venv\Scripts\python.exe -m unittest discover -s tests   # 单元测试
 ```
+
+CI：GitHub Actions 在 push / PR 时于 Windows / Linux / macOS × Python 3.10 / 3.12 六个组合跑全部单元测试（`.github/workflows/ci.yml`）。
 
 ## 路线
 

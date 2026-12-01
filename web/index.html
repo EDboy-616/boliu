@@ -257,6 +257,14 @@ a { cursor: pointer; }
 .cap-row .capbtn:disabled { opacity: .45; cursor: wait; }
 .cap-row .capnone { font-size: 12px; color: var(--ink3); padding: 6px 0; }
 
+/* 内核版本检查 */
+.kernel { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-faint); }
+.kernel .krow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kernel small { font-size: 12px; color: var(--ink3); }
+.kernel .kout { color: var(--red); }
+.kernel a { color: var(--ink2); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.kernel a:hover { color: var(--red); }
+
 /* 文件夹浏览器 */
 .pick-path { display: flex; gap: 8px; margin: 10px 0 8px; }
 .pick-path input { flex: 1; font: 13px Consolas, monospace !important; }
@@ -393,6 +401,14 @@ a { cursor: pointer; }
       <div class="msg" id="yt-msg"></div>
     </div>
     <div id="yt-accounts"></div>
+
+    <div class="kernel" id="kernel-info">
+      <div class="krow">
+        <small id="kernel-text">内核版本检查中…</small>
+        <a id="kernel-retry" hidden>更新内核</a>
+      </div>
+      <div class="msg" id="kernel-msg"></div>
+    </div>
   </div>
 </div>
 
@@ -1065,6 +1081,36 @@ function openModal() {
   $("mask").classList.add("show");
   refreshAuth();
   if (!authState.bilibili) genQR();  // 打开即出码，少一次点击
+  checkKernel();
+}
+
+/* 内核（yt-dlp）版本检查：过期时提示并给更新命令，不自动改用户环境 */
+async function checkKernel() {
+  const text = $("kernel-text"), retry = $("kernel-retry"), msg = $("kernel-msg");
+  retry.hidden = true;
+  msg.textContent = "";
+  try {
+    const k = await api("/kernel/version");
+    if (!k.latest) {
+      text.textContent = `下载内核 yt-dlp ${k.current}（未能获取最新版本号，不影响使用）`;
+      return;
+    }
+    if (!k.outdated) {
+      text.textContent = `下载内核 yt-dlp ${k.current} · 已是最新`;
+      return;
+    }
+    text.innerHTML = `下载内核 yt-dlp <span class="kout">${k.current} → ${k.latest} 可用</span>`;
+    msg.textContent = "站点改版时旧内核会解析失败，建议升级：关闭本程序后在终端运行";
+    retry.hidden = false;
+    retry.textContent = "复制升级命令";
+    retry.onclick = () => {
+      navigator.clipboard.writeText(".venv\\Scripts\\python.exe -m pip install -U yt-dlp")
+        .then(() => toast("升级命令已复制，关闭程序后执行", "ok"))
+        .catch(() => toast("复制失败，请手动输入：.venv\\Scripts\\python.exe -m pip install -U yt-dlp", "err"));
+    };
+  } catch (e) {
+    text.textContent = "内核版本检查失败（不影响使用）";
+  }
 }
 
 async function genQR() {

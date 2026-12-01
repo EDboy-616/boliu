@@ -15,9 +15,10 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
-from . import config
+from . import config, logs
 from .api import router
 
+log = logs.setup()
 app = FastAPI(title="boliu 捕流", docs_url=None, redoc_url=None)
 app.include_router(router)
 
@@ -63,6 +64,7 @@ def run() -> None:
             f"[boliu] 端口 {config.PORT} 被其他程序占用，无法启动。\n"
             "请关闭占用该端口的程序后重试。"
         )
+    log.info("boliu 启动：%s", _url())
     threading.Timer(0.8, lambda: webbrowser.open(_url())).start()
     uvicorn.run(app, host=config.HOST, port=config.PORT, log_level="warning")
 

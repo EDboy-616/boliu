@@ -10,10 +10,11 @@ import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from . import auth, config, fsbrowse, guard, history, netcheck, resolver
+from . import auth, config, fsbrowse, guard, history, logs, netcheck, resolver
 from .tasks import TaskManager, _friendly_error, _locate_ffmpeg
 
 router = APIRouter(prefix="/api")
+log = logs.get("api")
 manager = TaskManager()
 
 
@@ -117,7 +118,9 @@ def yt_capture(browser_id: str) -> dict:
     try:
         account = auth.capture_browser_cookies(browser_id)
     except RuntimeError as exc:
+        log.warning("浏览器捕获失败 browser=%s err=%s", browser_id, str(exc)[:100])
         raise HTTPException(status_code=502, detail=str(exc))
+    log.info("浏览器捕获成功 browser=%s account=%s", browser_id, account["id"])
     return {"ok": True, "account": account}
 
 
@@ -132,6 +135,7 @@ def account_activate(body: AccountActionBody) -> dict:
         raise HTTPException(status_code=400, detail="未知平台")
     if not auth.activate_account(body.platform, body.account_id):
         raise HTTPException(status_code=404, detail="账号不存在")
+    log.info("切换账号 platform=%s account=%s", body.platform, body.account_id)
     return {"ok": True}
 
 
@@ -141,6 +145,7 @@ def account_delete(body: AccountActionBody) -> dict:
         raise HTTPException(status_code=400, detail="未知平台")
     if not auth.delete_account(body.platform, body.account_id):
         raise HTTPException(status_code=404, detail="账号不存在")
+    log.info("删除账号 platform=%s account=%s", body.platform, body.account_id)
     return {"ok": True}
 
 
@@ -154,6 +159,35 @@ def net_status() -> dict:
         "bilibili": netcheck.check_bilibili(),
         "ffmpeg": _locate_ffmpeg() is not None,
     }
+
+
+@router.get("/kernel/version")
+def kernel_version() -> dict:
+    """下载内核（yt-dlp）当前版本与 PyPI 最新版本对比。
+
+    B站/YouTube 改版后旧版 yt-dlp 会解析失败，前端据此提示升级。
+    查询失败不打断使用，latest 为 None 时前端不显示升级入口。
+    """
+    import re
+
+    import yt_dlp
+
+    def _tuple(v: str) -> tuple[int, ...]:
+        return tuple(int(x) for x in re.findall(r"\d+", v))
+
+    current = yt_dlp.version.__version__
+    latest = None
+    try:
+        resp = requests.get(
+            "https://pypi.org/pypi/yt-dlp/json", timeout=6, allow_redirects=False
+        )
+        latest = resp.json()["info"]["version"]
+    except (requests.RequestException, ValueError, KeyError):
+        pass
+    outdated = bool(latest and _tuple(latest) > _tuple(current))
+    if outdated:
+        log.info("检测到 yt-dlp 有更新：current=%s latest=%s", current, latest)
+    return {"current": current, "latest": latest, "outdated": outdated}
 
 
 @router.post("/auth/bilibili/qrcode")

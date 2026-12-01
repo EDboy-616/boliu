@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "捕流 — YouTube / 哔哩哔哩网页端视频下载，可选清晰度"
 requires-python = ">=3.10"
 dependencies = [
-    "yt-dlp>=2025.1.26",
+    # yt-dlp 更新频繁且 B站/YouTube 前端一变老版即失效，下限随最新稳定版走
+    "yt-dlp>=2026.11.23",
     "fastapi>=0.115",
     "uvicorn>=0.34",
     "qrcode>=8.0",

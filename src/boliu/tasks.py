@@ -1,7 +1,13 @@
-"""下载任务管理：线程池队列、进度回调、取消。"""
+"""下载任务管理：线程池队列、进度回调、取消、中断恢复。
+
+任务快照持久化到 data/tasks.json：create 时登记，终态时移除。
+服务重启时把快照里遗留的非终态任务标为"中断"写进历史——
+否则用户看到的是"什么都没发生"，下载凭空消失。
+"""
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 import uuid
@@ -11,8 +17,11 @@ from urllib.parse import urlparse
 
 import yt_dlp
 
-from . import auth, history, netcheck, sync
+from . import auth, config, history, logs, netcheck, sync
 from .ffmpeg import locate_ffmpeg
+
+TASKS_FILE = config.DATA_DIR / "tasks.json"
+log = logs.get("tasks")
 
 
 def _locate_ffmpeg() -> str | None:
@@ -64,6 +73,67 @@ class TaskManager:
         self._lock = threading.Lock()
         self._cancels: set[str] = set()
         self._pool = ThreadPoolExecutor(max_workers=self.MAX_WORKERS, thread_name_prefix="boliu-dl")
+        self.recover_interrupted()
+
+    # ---------- 任务快照持久化 ----------
+
+    @staticmethod
+    def _load_snapshots() -> list[dict]:
+        try:
+            data = json.loads(TASKS_FILE.read_text("utf-8"))
+            return data if isinstance(data, list) else []
+        except (OSError, ValueError):
+            return []
+
+    @staticmethod
+    def _save_snapshots(snapshots: list[dict]) -> None:
+        """原子写快照（同 auth._save_index 的临时文件 + replace 方案）。"""
+        config.ensure_dirs()
+        tmp = TASKS_FILE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(snapshots, ensure_ascii=False, indent=2), "utf-8")
+        tmp.replace(TASKS_FILE)
+
+    def _snapshot_upsert(self, task: dict) -> None:
+        """create / 状态显著变化时刷新快照；终态由 _snapshot_remove 收尾。"""
+        key_fields = ("id", "url", "selector", "quality_label", "audio_only",
+                      "title", "platform", "download_dir", "created")
+        with self._lock:
+            task = self._tasks.get(task["id"])
+            if not task:
+                return
+            snap = {k: task.get(k) for k in key_fields}
+            snaps = [s for s in self._load_snapshots() if s.get("id") != task["id"]]
+            snaps.append(snap)
+            self._save_snapshots(snaps)
+
+    def _snapshot_remove(self, task_id: str) -> None:
+        snaps = [s for s in self._load_snapshots() if s.get("id") != task_id]
+        self._save_snapshots(snaps)
+
+    def recover_interrupted(self) -> int:
+        """启动时把快照里的非终态任务标为"中断"写入历史，返回处理条数。
+
+        下载目录在快照里登记过，历史按登记路径展示；不删除半成品文件
+        （.part 可被 yt-dlp 续传逻辑识别，用户也可手动清理）。
+        """
+        count = 0
+        for snap in self._load_snapshots():
+            self._snapshot_remove(snap["id"])
+            history.add(
+                snap.get("url") or "",
+                snap.get("title"),
+                snap.get("platform") or "other",
+                snap.get("selector"),
+                snap.get("quality_label"),
+                "error",
+                error="任务中断：应用在下载过程中退出，请重新发起下载",
+                created=snap.get("created"),
+            )
+            log.info("恢复中断任务 %s url=%s", snap["id"], (snap.get("url") or "")[:80])
+            count += 1
+        if count:
+            log.info("共恢复 %d 条中断任务", count)
+        return count
 
     def create(
         self,
@@ -75,6 +145,9 @@ class TaskManager:
         audio_quality: int = 192,
     ) -> dict:
         task_id = uuid.uuid4().hex[:12]
+        host = urlparse(url).hostname or ""
+        platform = ("bilibili" if ("bilibili" in host or host == "b23.tv")
+                    else "youtube" if ("youtube" in host or host == "youtu.be") else "other")
         task = {
             "id": task_id,
             "url": url,
@@ -92,10 +165,13 @@ class TaskManager:
             "error": None,
             "av_offset": None,
             "av_fixed": False,
+            "platform": platform,
+            "download_dir": download_dir,
             "created": time.time(),
         }
         with self._lock:
             self._tasks[task_id] = task
+        self._snapshot_upsert(task)
         self._pool.submit(self._run, task_id, url, selector, quality_label, download_dir,
                           audio_only, audio_quality)
         return dict(task)
@@ -147,6 +223,7 @@ class TaskManager:
         if title:
             fields["title"] = title
         self._update(task_id, **fields)
+        self._snapshot_remove(task_id)
         history.add(url, title, platform, selector, quality_label, "cancelled")
 
     def _run(
@@ -273,6 +350,9 @@ class TaskManager:
             )
             history.add(url, title, platform, selector, quality_label, "done",
                         filename=str(filepath), size=size)
+            self._snapshot_remove(task_id)
+            log.info("下载完成 %s platform=%s size=%s file=%s",
+                     task_id, platform, size, filepath.name)
         except yt_dlp.utils.YoutubeDLError as exc:
             cancelled = task_id in self._cancels
             self._cancels.discard(task_id)
@@ -283,11 +363,18 @@ class TaskManager:
             with self._lock:
                 task = self._tasks.get(task_id)
                 title = task.get("title") if task else None
+            self._snapshot_remove(task_id)
             history.add(url, title, platform, selector, quality_label, status, error=error)
+            if status == "error":
+                log.warning("下载失败 %s platform=%s err=%s", task_id, platform, (error or "")[:120])
+            else:
+                log.info("下载取消 %s platform=%s", task_id, platform)
         except Exception as exc:  # 磁盘 / 系统级异常也落到任务状态，不让线程静默死掉
             if task_id in self._cancels:
                 self._finish_cancelled(task_id, url, platform, selector, quality_label)
                 return
             error = f"{type(exc).__name__}: {exc}"[:300]
             self._update(task_id, status="error", error=error)
+            self._snapshot_remove(task_id)
             history.add(url, None, platform, selector, quality_label, "error", error=error)
+            log.warning("下载异常 %s platform=%s err=%s", task_id, platform, error[:120])
