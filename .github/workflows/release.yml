@@ -12,9 +12,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -37,9 +37,10 @@ jobs:
           ./scripts/build-release.ps1 -Version $version
 
       - name: 发布 Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/boliu-*-win64.zip
             dist/boliu-*-win64.zip.sha256
+          fail_on_unmatched_files: true
           generate_release_notes: true
