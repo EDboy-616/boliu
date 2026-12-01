@@ -10,11 +10,15 @@ import stat
 from pathlib import Path
 
 _HIDDEN_FLAG = getattr(stat, "FILE_ATTRIBUTE_HIDDEN", 0)
+# st_file_attributes 是 Windows 独有属性；其他平台以点开头即视为隐藏
+_HAS_WIN_ATTRS = hasattr(os.stat_result, "st_file_attributes")
 
 
 def _visible_dir(entry: os.DirEntry) -> bool:
     if entry.name.startswith((".", "$")):
         return False
+    if not _HAS_WIN_ATTRS:
+        return True
     try:
         return not (entry.stat().st_file_attributes & _HIDDEN_FLAG)
     except OSError:

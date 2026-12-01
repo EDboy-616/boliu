@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "捕流 — YouTube / 哔哩哔哩网页端视频下载，可选清晰度"
 requires-python = ">=3.10"
 dependencies = [
-    # yt-dlp 更新频繁且 B站/YouTube 前端一变老版即失效，下限随最新稳定版走
-    "yt-dlp>=2026.11.23",
+    # yt-dlp 更新频繁且 B站/YouTube 前端一变老版即失效。
+    # 2026.10.26 起要求 Python>=3.11，本项目仍支持 3.10，下限定在最后的 3.10 兼容版；
+    # Python>=3.11 环境下 pip 会自动装到最新
+    "yt-dlp>=2026.10.21",
     "fastapi>=0.115",
     "uvicorn>=0.34",
     "qrcode>=8.0",
