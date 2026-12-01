@@ -46,7 +46,9 @@ Compress-Archive -Path "dist/boliu" -DestinationPath $zip -CompressionLevel Opti
 if ($LASTEXITCODE -ne 0) { throw "压缩失败" }
 
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-"$hash  $(Split-Path -Leaf $zip)" | Set-Content "$zip.sha256" -Encoding ascii
+$shaLine = "$hash  $(Split-Path -Leaf $zip)`n"
+# 显式 LF：sha256sum 在 WSL / Git Bash / macOS 里不会把行尾的 CR 当成文件名
+[System.IO.File]::WriteAllText("$zip.sha256", $shaLine, [System.Text.Encoding]::ASCII)
 
 $sizeMB = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Host "[build] 完成：$zip（${sizeMB} MB）"

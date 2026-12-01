@@ -32,6 +32,18 @@ boliu 是**本地单机下载器**：服务只监听 `127.0.0.1:8765`，cookies 
 
 ---
 
+## 🌐 关于「在线体验」
+
+**不提供在线下载版，这是刻意设计。**
+
+- 下载任务必须在你的电脑上跑，文件才能落进你的硬盘；放在服务器上就变成网盘代下。
+- cookies / 登录态不出本机，公开服务没有可信的托管方式。
+- 公开下载站还要承担带宽、滥用与版权风险，和这个项目的目标相反。
+
+浏览项目时可以先看下面的界面截图；想实际使用，下载下方的 Windows 便携版，解压即用。
+
+---
+
 ## 🖼 界面截图
 
 <table>
@@ -117,11 +129,22 @@ boliu 是**本地单机下载器**：服务只监听 `127.0.0.1:8765`，cookies 
 
 ### 方式一：便携版（推荐）
 
-1. 到 [Releases](https://github.com/EDboy-616/boliu/releases/latest) 下载 `boliu-v*-win64.zip`
-2. 解压到任意可写目录（不要放进 `C:\Program Files`）
-3. 双击 `boliu.exe`，浏览器自动打开界面
+**系统要求**：Windows 10 / 11 x64。
 
-数据保存在同目录 `data\`，ffmpeg 已内置，无需安装 Python。
+1. 打开 [Releases](https://github.com/EDboy-616/boliu/releases/latest)，下载最新的 `boliu-v*-win64.zip`。需要校验完整性时，同时下载同名 `.sha256` 文件。
+2. （可选）在 PowerShell 7 中校验：
+
+   ```powershell
+   (Get-FileHash .\boliu-v0.1.0-win64.zip -Algorithm SHA256).Hash.ToLower()
+   # 与 .sha256 文件里的值逐字符对比
+   ```
+
+3. 解压到任意**可写**目录，不要放进 `C:\Program Files`（程序要在同级写 `data\`）。
+4. 双击 `boliu.exe`。浏览器会自动打开 `http://127.0.0.1:8765/`；**保持命令行窗口开着，关闭即退出服务**。
+5. 粘贴 B站 / YouTube 链接 → 选清晰度 → 开始下载。
+
+便携版的数据全部在同目录 `data\`（cookies / 历史 / 配置 / 日志）。**升级**时保留 `data\`，用新版本文件覆盖程序即可；**卸载**直接删除整个文件夹。
+
 首次运行若被 SmartScreen 拦截，选择「更多信息 → 仍要运行」（安装包未做代码签名，属正常提示）。
 
 ### 方式二：源码运行（开发）
@@ -143,6 +166,31 @@ py -m venv .venv
 ```
 
 服务仅监听 `127.0.0.1:8765`，数据（cookies / 历史 / 配置）保存在 `data/`（已 gitignore）。
+
+---
+
+## 📦 Releases 与更新
+
+每个 `v*` tag 会自动构建 Windows 便携包并发布到 [Releases](https://github.com/EDboy-616/boliu/releases)：
+
+| 文件 | 说明 |
+|---|---|
+| `boliu-vX.Y.Z-win64.zip` | Windows 10 / 11 x64 便携包；解压后双击 `boliu.exe` |
+| `boliu-vX.Y.Z-win64.zip.sha256` | SHA256 校验值（LF 换行，Windows / macOS / Linux 均可校验） |
+
+**版本策略**：`v主版本.次版本.修订号`。当前最新：`v0.1.0`。
+
+- **更新**：下载新 zip，解压覆盖程序文件，保留 `data\` 即可。目前没有自动更新器，需要手动下载。
+- **卸载**：删除整个便携目录即可；程序不写注册表，也不往系统目录塞文件。
+
+维护者发布新版本：
+
+```powershell
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+GitHub Actions 会依次运行单元测试、用 PyInstaller 构建便携包、上传 zip 与 `.sha256`（`.github/workflows/release.yml`）。
 
 ---
 
@@ -217,10 +265,19 @@ CI：GitHub Actions 在 push / PR 时于 **Windows / Linux / macOS × Python 3.1
 ```
 
 **安全软件报毒？**
-imageio-ffmpeg 自带 ffmpeg 可执行文件，可能被误报，放行本目录即可。
+便携版的 `boliu.exe` 由 PyInstaller 打包、未做代码签名，imageio-ffmpeg 又自带 ffmpeg 二进制，两者都可能被误报。确认来源是本仓库 Releases 后放行整个目录即可。
+
+**有网页版 / 在线版吗？**
+没有。boliu 是本地单机工具：下载任务在你自己的电脑上执行，文件与 cookies 都不经过服务器。公开在线版既不符合这个设计，也会带来带宽、滥用和版权风险。浏览时可以先看截图，实际使用请下载便携版。
+
+**便携版怎么更新？卸载会留下什么？**
+下载新 zip，解压后覆盖程序文件，保留同目录的 `data\` 即可；没有自动更新器。卸载直接删除整个文件夹，不写注册表、不往系统目录塞文件。
+
+**双击 `boliu.exe` 没反应 / 窗口一闪而过？**
+便携版依赖解压目录的写权限。不要放在 `C:\Program Files`；如果同目录已有 boliu 在运行，再双击会复用现有服务并尝试打开浏览器。
 
 **我的数据存在哪？**
-全部在本机 `data/` 目录（cookies / 历史 / 配置 / 日志），已 gitignore，不进仓库。
+全部在本机：便携版在同目录 `data\`，源码版在仓库的 `data/`（cookies / 历史 / 配置 / 日志），已 gitignore，不进仓库。
 
 ---
 
