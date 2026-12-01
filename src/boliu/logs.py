@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import logging.handlers
+import sys
 from pathlib import Path
 
 from . import config
@@ -42,10 +43,12 @@ def setup() -> logging.Logger:
     except OSError:
         pass  # data/ 不可写时退化为仅控制台，不影响功能
 
-    console = logging.StreamHandler()
-    console.setFormatter(logging.Formatter("%(levelname)s [%(name)s] %(message)s"))
-    console.setLevel(logging.WARNING)  # 控制台只出警告及以上，避免刷屏
-    root.addHandler(console)
+    # 无控制台的打包模式（pythonw / --noconsole）下 sys.stderr 为 None，跳过控制台 handler
+    if sys.stderr is not None:
+        console = logging.StreamHandler()
+        console.setFormatter(logging.Formatter("%(levelname)s [%(name)s] %(message)s"))
+        console.setLevel(logging.WARNING)  # 控制台只出警告及以上，避免刷屏
+        root.addHandler(console)
     root.propagate = False
     return root
 

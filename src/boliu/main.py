@@ -6,7 +6,9 @@
 
 from __future__ import annotations
 
+import os
 import socket
+import sys
 import threading
 import webbrowser
 
@@ -53,19 +55,32 @@ def _is_boliu_running() -> bool:
         return False
 
 
+def _open_browser_now() -> None:
+    """打开浏览器；测试 / 无头场景可用 BOLIU_NO_BROWSER=1 关掉。"""
+    if os.environ.get("BOLIU_NO_BROWSER") == "1":
+        return
+    webbrowser.open(_url())
+
+
+def _open_browser_later() -> None:
+    threading.Timer(0.8, _open_browser_now).start()
+
+
 def run() -> None:
     config.ensure_dirs()
     if _port_in_use():
         if _is_boliu_running():
             print("[boliu] 服务已在运行，已为你打开浏览器。")
-            webbrowser.open(_url())
+            _open_browser_now()
             return
         raise SystemExit(
             f"[boliu] 端口 {config.PORT} 被其他程序占用，无法启动。\n"
             "请关闭占用该端口的程序后重试。"
         )
     log.info("boliu 启动：%s", _url())
-    threading.Timer(0.8, lambda: webbrowser.open(_url())).start()
+    if sys.stdout is not None:
+        print(f"[boliu] 服务已启动：{_url()}  （关闭本窗口即退出）")
+    _open_browser_later()
     uvicorn.run(app, host=config.HOST, port=config.PORT, log_level="warning")
 
 

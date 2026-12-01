@@ -14,10 +14,13 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
 [![Windows](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#-平台)
 [![License](https://img.shields.io/badge/license-MIT-9B6BFF?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/EDboy-616/boliu?style=for-the-badge&logo=github&label=%E4%B8%8B%E8%BD%BD)](https://github.com/EDboy-616/boliu/releases/latest)
 
 <br/>
 
-[安装 Python 3.10+](https://www.python.org/downloads/) · 双击 `start.bat` 即用
+[**下载 Windows 便携版**](https://github.com/EDboy-616/boliu/releases/latest) · 解压双击 `boliu.exe`，免装 Python
+<br/>
+源码运行：[安装 Python 3.10+](https://www.python.org/downloads/) · 双击 `start.bat`
 
 </div>
 
@@ -110,7 +113,18 @@ boliu 是**本地单机下载器**：服务只监听 `127.0.0.1:8765`，cookies 
 
 ---
 
-## 🚀 三步上手（Windows 10 / 11）
+## 🚀 快速开始（Windows 10 / 11）
+
+### 方式一：便携版（推荐）
+
+1. 到 [Releases](https://github.com/EDboy-616/boliu/releases/latest) 下载 `boliu-v*-win64.zip`
+2. 解压到任意可写目录（不要放进 `C:\Program Files`）
+3. 双击 `boliu.exe`，浏览器自动打开界面
+
+数据保存在同目录 `data\`，ffmpeg 已内置，无需安装 Python。
+首次运行若被 SmartScreen 拦截，选择「更多信息 → 仍要运行」（安装包未做代码签名，属正常提示）。
+
+### 方式二：源码运行（开发）
 
 1. **装 Python**：到 [python.org](https://www.python.org/downloads/) 下载 3.10+，安装时务必勾选 **Add Python to PATH**。
 2. **双击 `start.bat`**：首次运行自动创建虚拟环境并安装依赖（需联网，几分钟），完成后浏览器自动打开界面。
@@ -168,7 +182,7 @@ tests/               unittest 单元测试（65 个用例）
 .venv\Scripts\python.exe -m unittest tests.test_resolver # 单个模块
 ```
 
-CI：GitHub Actions 在 push / PR 时于 **Windows / Linux / macOS × Python 3.10 / 3.12** 六个组合跑全部单元测试（`.github/workflows/ci.yml`）。
+CI：GitHub Actions 在 push / PR 时于 **Windows / Linux / macOS × Python 3.10 / 3.12** 六个组合跑全部单元测试（`.github/workflows/ci.yml`）。发布：push `v*` tag 触发 `.github/workflows/release.yml`，自动构建 Windows 便携包并上传 Release。
 
 ---
 
@@ -213,7 +227,7 @@ imageio-ffmpeg 自带 ffmpeg 可执行文件，可能被误报，放行本目录
 ## 🧭 路线
 
 - [ ] pywebview 套壳为独立桌面窗口（内核零改动）
-- [ ] PyInstaller 打包单 exe
+- [x] ~~PyInstaller 打包单 exe~~ → 已实现 Windows 便携包（onedir zip，Releases 分发）
 - [x] ~~YouTube 会员内容：内嵌 webview 真实登录抓 cookies~~（浏览器 cookies 一键捕获已实现，webview 方案备用）
 
 ---
