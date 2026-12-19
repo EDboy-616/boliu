@@ -53,7 +53,11 @@ def _friendly_error(message: str) -> str:
     if "requested format" in low and "not available" in low:
         return "所选清晰度当前不可用（可能需要登录或该视频已限制），请换一档重试"
     if "http error 403" in low or "forbidden" in low:
-        return "访问被拒绝（403），可能需要登录或更换代理"
+        return (
+            "访问被拒绝（403）。YouTube 常见原因：代理节点数据中心 IP 被 YouTube 风控，"
+            "或解析与下载走了不同的出口（IPv6/IPv4 不一致）。请换一个代理节点（家宽节点优先）；"
+            "若换节点后提示登录验证，请在「登录管理」导入 YouTube 账号后重试"
+        )
     if "http error 404" in low:
         return "视频不存在（404），请检查链接"
     if "unsupported url" in low:

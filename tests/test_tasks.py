@@ -40,6 +40,11 @@ class FriendlyErrorTest(unittest.TestCase):
     def test_site_changed(self):
         self.assertIn("yt-dlp", tasks._friendly_error("Unable to extract initial state"))
 
+    def test_403_forbidden_mentions_node_hint(self):
+        self.assertIn("403", tasks._friendly_error("unable to download video data: HTTP Error 403: Forbidden"))
+        self.assertIn("节点", tasks._friendly_error("unable to download video data: HTTP Error 403: Forbidden"))
+        self.assertIn("登录管理", tasks._friendly_error("unable to download video data: HTTP Error 403: Forbidden"))
+
     def test_unknown_message_passthrough(self):
         self.assertEqual(tasks._friendly_error("something odd"), "something odd")
 
